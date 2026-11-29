@@ -156,8 +156,9 @@ def register():
                     phone=phone, location=location)
         db.session.add(user)
         db.session.commit()
-        flash('Registration successful! Please login now.', 'success')
-        return redirect(url_for('login'))
+        login_user(user)   # signup ke baad seedha login
+        flash('Welcome to KisanMitra! 🌾', 'success')
+        return redirect(url_for('dashboard'))
     return render_template('login.html', mode='register')
 
 # ─── LOGIN ──────────────────────────────────────────
@@ -182,6 +183,22 @@ def logout():
     logout_user()
     flash('You have been logged out!', 'info')
     return redirect(url_for('index'))
+
+# ─── QUICK GUEST LOGIN (no signup needed) ───────────
+@app.route('/guest')
+def guest_login():
+    import secrets
+    token = secrets.token_hex(4)
+    user = User(name='Guest Farmer',
+                email=f'guest-{token}@kisanmitra.local',
+                password=bcrypt.generate_password_hash(secrets.token_hex(8)).decode('utf-8'),
+                location='Pune',
+                preferred_language=session.get('lang', 'hi'))
+    db.session.add(user)
+    db.session.commit()
+    login_user(user)
+    flash('Guest mode: seedha shuru karo! 🌾', 'success')
+    return redirect(url_for('dashboard'))
 
 # ─── DASHBOARD ──────────────────────────────────────
 @app.route('/dashboard')
@@ -397,6 +414,7 @@ def api_ml_crop():
 def api_chat():
     data    = request.get_json()
     message = (data.get('message', '') or '')[:1000]
+    voice   = bool(data.get('voice'))   # live voice call mode
 
     # Pichli baatcheet (ChatGPT ki tarah context yaad rakhne ke liye)
     convo = ''
@@ -438,6 +456,10 @@ ANSWER FORMAT (Markdown, like ChatGPT):
 - Then short bullet points (use "- ") with **bold** key terms
 - Use numbered steps (1. 2. 3.) for procedures
 - Keep paragraphs short, no long walls of text"""
+        if voice:
+            prompt += ("\n\nVOICE CALL OVERRIDE (this replaces the format and length rules above): "
+                       "the farmer is talking to you on a live phone call. Reply in at most 3 short, natural "
+                       "spoken sentences. No lists, no markdown, no emojis, no symbols.")
 
         response = gemini_generate(prompt)
         return jsonify({'reply': response.text, 'status': 'ok'})

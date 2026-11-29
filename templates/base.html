@@ -367,6 +367,33 @@
   document.head.appendChild(s);
 })();
 </script>
+{% if current_user.is_authenticated %}
+<button id="kmMic" type="button" title="Voice assistant" class="notranslate" translate="no"
+  style="position:fixed;right:20px;bottom:20px;z-index:9999;width:60px;height:60px;border-radius:50%;border:0;background:#1b4332;color:#fff;font-size:26px;box-shadow:0 4px 14px rgba(0,0,0,.35);cursor:pointer;">🎤</button>
+<script>
+(function () {
+  var b = document.getElementById('kmMic');
+  var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR || location.pathname.indexOf('/chatbot') === 0) { b.style.display = 'none'; return; }
+  var lang = '{{ current_lang }}';
+  b.onclick = function () {
+    var r = new SR();
+    r.lang = lang === 'mr' ? 'mr-IN' : (lang === 'en' ? 'en-IN' : 'hi-IN');
+    r.interimResults = false; r.continuous = false;
+    var got = false;
+    r.onstart  = function () { b.textContent = '🔴'; };
+    r.onresult = function (e) {
+      got = true;
+      location.href = '/chatbot?voice=1&q=' + encodeURIComponent(e.results[0][0].transcript);
+    };
+    r.onerror  = function () { b.textContent = '🎤'; };
+    r.onend    = function () { if (!got) b.textContent = '🎤'; };
+    r.start();
+  };
+})();
+</script>
+{% endif %}
+
 <script src="{{ url_for('static', filename='js/main.js') }}"></script>
 {% block extra_js %}{% endblock %}
 </body>

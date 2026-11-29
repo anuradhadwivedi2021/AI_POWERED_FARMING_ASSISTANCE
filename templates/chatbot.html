@@ -559,6 +559,7 @@
       <!-- Input Row -->
       <div class="input-row">
         <button class="voice-btn" id="voiceBtn" onclick="toggleVoice()" title="Voice Input">🎤</button>
+        <button class="voice-btn" id="voiceChatBtn" onclick="startCall()" title="Voice Call with AI" style="background:#25d366;color:#fff;">📞</button>
         <input
           type="text"
           id="chatInput"
@@ -575,6 +576,17 @@
 {% endblock %}
 
 {% block extra_js %}
+<style>
+@keyframes kmPulse { 0%{box-shadow:0 0 0 0 rgba(82,183,136,.65);} 100%{box-shadow:0 0 0 38px rgba(82,183,136,0);} }
+.km-pulse { animation: kmPulse 1.4s infinite; }
+</style>
+<div id="callOverlay" style="display:none;position:fixed;inset:0;z-index:10000;background:linear-gradient(160deg,#0b2e1f,#1b4332);color:#fff;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;">
+  <div style="opacity:.8;margin-bottom:14px;font-weight:700;">KisanMitra AI · Voice Call</div>
+  <div id="callOrb" style="width:140px;height:140px;border-radius:50%;background:#2d6a4f;display:flex;align-items:center;justify-content:center;font-size:62px;">🌾</div>
+  <div id="callStatus" style="margin-top:24px;font-size:1.25rem;font-weight:800;">Connecting…</div>
+  <div id="callText" style="margin-top:12px;max-width:540px;min-height:70px;opacity:.85;font-size:.95rem;line-height:1.5;"></div>
+  <button type="button" onclick="endCall()" style="margin-top:26px;padding:14px 36px;border:0;border-radius:40px;background:#e5383b;color:#fff;font-size:1.05rem;font-weight:800;cursor:pointer;">📞 End Call</button>
+</div>
 <style>
 .msg-bubble.md p  { margin: 0 0 8px; }
 .msg-bubble.md p:last-child, .msg-bubble.md ul:last-child, .msg-bubble.md ol:last-child { margin-bottom: 0; }
@@ -854,5 +866,114 @@ async function speakText(btn, text) {
 
 
 
+
+// ================= VOICE CALL MODE (phone-call style) =================
+let inCall = false, callRec = null, silentTries = 0;
+
+const GREETING = {
+  hi: 'नमस्ते! मैं किसानमित्र हूँ। बोलिए, क्या पूछना है?',
+  mr: 'नमस्कार! मी किसानमित्र आहे. बोला, काय विचारायचे आहे?',
+  en: 'Hello! I am KisanMitra. Go ahead, what would you like to ask?'
+};
+function pickLang(text) {
+  return /[\u0900-\u097F]/.test(text) ? (currentLang === 'mr' ? 'mr-IN' : 'hi-IN') : 'en-IN';
+}
+function setCall(icon, status, text, pulse) {
+  document.getElementById('callOrb').textContent = icon;
+  document.getElementById('callOrb').classList.toggle('km-pulse', !!pulse);
+  document.getElementById('callStatus').textContent = status;
+  document.getElementById('callText').textContent = text || '';
+}
+function speakReply(text, done) {
+  const clean = plainText(text).replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/gu, '').trim();
+  window.speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(clean);
+  u.lang = pickLang(clean);
+  u.rate = 0.95;
+  u.onend = () => { if (done) done(); };
+  u.onerror = ev => {
+    if (ev.error === 'not-allowed') {
+      showToast('Jawab sunne ke liye screen par ek baar tap karo 👆', 'info');
+      document.addEventListener('click', () => speakReply(text, done), { once: true });
+    } else if (done) { done(); }
+  };
+  window.speechSynthesis.speak(u);
+}
+function startCall(firstText) {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) { showToast('Voice call ke liye Chrome ya Edge use karo', 'error'); return; }
+  inCall = true; silentTries = 0;
+  document.getElementById('callOverlay').style.display = 'flex';
+  if (firstText) { callAsk(firstText); return; }
+  const g = GREETING[currentLang] || GREETING.hi;
+  setCall('🔊', 'KisanMitra bol raha hai…', g, true);
+  speakReply(g, listenCall);
+}
+function endCall() {
+  inCall = false;
+  window.speechSynthesis.cancel();
+  try { callRec && callRec.stop(); } catch (e) {}
+  document.getElementById('callOverlay').style.display = 'none';
+}
+function listenCall() {
+  if (!inCall) return;
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  callRec = new SR();
+  callRec.lang = currentLang === 'mr' ? 'mr-IN' : (currentLang === 'en' ? 'en-IN' : 'hi-IN');
+  callRec.continuous = false;
+  callRec.interimResults = false;
+  let got = false;
+  callRec.onstart  = () => setCall('🎙️', 'Boliye, main sun raha hoon…', '', true);
+  callRec.onresult = e => { got = true; silentTries = 0; callAsk(e.results[0][0].transcript); };
+  callRec.onerror  = ev => {
+    if (ev.error === 'not-allowed' || ev.error === 'service-not-allowed') {
+      endCall(); showToast('Mic permission Allow karo', 'error');
+    }
+  };
+  callRec.onend = () => {
+    if (!inCall || got) return;
+    silentTries++;
+    if (silentTries >= 5) { endCall(); showToast('Koi awaaz nahi aayi, call band', 'info'); }
+    else setTimeout(listenCall, 300);
+  };
+  try { callRec.start(); } catch (e) {}
+}
+async function callAsk(text) {
+  if (!inCall) return;
+  setCall('🤔', 'Soch raha hoon…', '“' + text + '”', false);
+  addMessage(text, true);
+  try {
+    const res = await fetch('/api/chat', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ message: text, language: currentLang, voice: true, history: chatHistory.slice(-8) })
+    });
+    const data  = await res.json();
+    const reply = data.reply || 'Maaf kijiye, jawab nahi mila.';
+    addMessage(reply, false);
+    if (data.status === 'ok' && data.reply) {
+      chatHistory.push({ role: 'user', text: text });
+      chatHistory.push({ role: 'bot',  text: data.reply });
+    }
+    if (!inCall) return;
+    setCall('🔊', 'KisanMitra bol raha hai…', plainText(reply), true);
+    speakReply(reply, () => { if (inCall) listenCall(); });
+  } catch (e) {
+    setCall('⚠️', 'Connection error', 'Dobara koshish ho rahi hai…', false);
+    setTimeout(() => { if (inCall) listenCall(); }, 1500);
+  }
+}
+
+// Arrived from the floating mic on another page: /chatbot?voice=1&q=...
+window.addEventListener('load', () => {
+  currentLang = '{{ current_lang }}' || 'hi';
+  const p = new URLSearchParams(location.search);
+  const q = p.get('q');
+  if (q) {
+    history.replaceState(null, '', location.pathname);
+    if (p.get('voice') === '1') { startCall(q); }
+    else { document.getElementById('chatInput').value = q; sendMessage(); }
+  }
+});
 </script>
 {% endblock %}
