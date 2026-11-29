@@ -437,6 +437,12 @@
           </div>
         </div>
         <div class="advice-body" id="farmingAdvice"></div>
+        <div id="dataSource" style="margin:12px 16px 4px;padding:10px 12px;border-radius:10px;background:#fff8e1;color:#5d4a00;font-size:.78rem;line-height:1.55;"></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 16px 4px;">
+          <button type="button" onclick="saveAdvisory()" style="display:inline-block;padding:8px 14px;border:0;border-radius:10px;font-weight:700;font-size:.82rem;cursor:pointer;background:#1b4332;color:#fff;">💾 Save advisory</button>
+          <button type="button" onclick="shareAdvisory()" style="display:inline-block;padding:8px 14px;border:0;border-radius:10px;font-weight:700;font-size:.82rem;cursor:pointer;background:#25d366;color:#fff;">📤 Share (WhatsApp)</button>
+        </div>
+        <div id="savedList" style="margin:8px 16px 14px;"></div>
       </div>
 
       <!-- 5 Day Forecast -->
@@ -561,10 +567,28 @@ async function getWeather() {
     );
     const fData  = await fRes.json();
     const dailyMap = {};
+    const popMap = {};
     fData.list.forEach(item => {
       const date = item.dt_txt.split(' ')[0];
       if (!dailyMap[date]) dailyMap[date] = item;
+      popMap[date] = Math.max(popMap[date] || 0, item.pop || 0);
     });
+
+    // Rain chance for next 48 hours (16 slots x 3h) -> advice with uncertainty
+    const pct48 = Math.round(Math.max(...fData.list.slice(0, 16).map(i => i.pop || 0)) * 100);
+    let rainAdvice;
+    if (pct48 >= 60)      rainAdvice = `Next 48 hrs: ${pct48}% chance of rain. Avoid spraying and fertiliser; hold irrigation.`;
+    else if (pct48 >= 30) rainAdvice = `Next 48 hrs: ${pct48}% chance of rain, uncertain. Check the sky before spraying.`;
+    else                  rainAdvice = `Next 48 hrs: only ${pct48}% chance of rain. Planned irrigation can go ahead.`;
+    document.getElementById('farmingAdvice').insertAdjacentHTML('afterbegin',
+      `<div class="advice-item"><div class="advice-dot"></div><span>🌧️ <b>${rainAdvice}</b></span></div>`);
+
+    // Source, time and uncertainty (responsible design)
+    const fetchedAt = new Date().toLocaleString('en-IN', {day:'numeric', month:'short', hour:'2-digit', minute:'2-digit'});
+    document.getElementById('dataSource').innerHTML =
+      `📡 <b>Source:</b> OpenWeather (current weather + 3-hour forecast) &nbsp;|&nbsp; <b>Updated:</b> ${fetchedAt}<br>` +
+      `⚠️ <b>Uncertainty:</b> A ${pct48}% rain chance is a probability, not a promise. Days 4-5 are less reliable. Re-check before spraying or irrigating.<br>` +
+      `<i>General guidance only. Confirm serious decisions with a local agri expert / KVK.</i>`;
 
     const forecastDays = Object.values(dailyMap).slice(0, 5);
     document.getElementById('forecastGrid').innerHTML = forecastDays.map(day => {
@@ -577,8 +601,20 @@ async function getWeather() {
           <div class="forecast-icon">${icon}</div>
           <div class="forecast-temp">${t}°C</div>
           <div class="forecast-desc">${day.weather[0].description}</div>
+          <div class="forecast-desc">🌧️ ${Math.round((popMap[day.dt_txt.split(' ')[0]] || 0) * 100)}% rain</div>
         </div>`;
     }).join('');
+
+    // Build shareable / saveable advisory text
+    window.lastAdvisory = {
+      city: data.name,
+      time: fetchedAt,
+      text: `🌾 KisanMitra advisory for ${data.name} (${fetchedAt})\n` +
+            `${temp}°C, ${data.weather[0].description}, humidity ${humidity}%\n` +
+            `🌧️ ${rainAdvice}\n` +
+            advices.map(a => '• ' + a).join('\n') + '\n' +
+            `⚠️ Forecast is a probability, not a promise. Source: OpenWeather. Confirm serious decisions with a local agri expert.`
+    };
 
     document.getElementById('loading').style.display       = 'none';
     document.getElementById('weatherResult').style.display = 'block';
@@ -594,7 +630,68 @@ async function getWeather() {
   }
 }
 
+// ---- Save & share (stored on this device) ----
+function shareText(text) {
+  if (navigator.share) { navigator.share({ title: 'KisanMitra advisory', text }).catch(() => {}); }
+  else { window.open('https://wa.me/?text=' + encodeURIComponent(text), '_blank'); }
+}
+function shareAdvisory() {
+  if (!window.lastAdvisory) { alert('Pehle city search karo'); return; }
+  shareText(window.lastAdvisory.text);
+}
+function saveAdvisory() {
+  if (!window.lastAdvisory) { alert('Pehle city search karo'); return; }
+  try {
+    const list = JSON.parse(localStorage.getItem('km_saved') || '[]');
+    list.unshift(window.lastAdvisory);
+    localStorage.setItem('km_saved', JSON.stringify(list.slice(0, 10)));
+    renderSaved();
+    if (typeof showToast === 'function') showToast('Advisory saved on this device 💾', 'success');
+  } catch (e) { alert('Save nahi ho paya'); }
+}
+function deleteSaved(i) {
+  try {
+    const list = JSON.parse(localStorage.getItem('km_saved') || '[]');
+    list.splice(i, 1);
+    localStorage.setItem('km_saved', JSON.stringify(list));
+  } catch (e) {}
+  renderSaved();
+}
+function renderSaved() {
+  const box = document.getElementById('savedList');
+  if (!box) return;
+  let list = [];
+  try { list = JSON.parse(localStorage.getItem('km_saved') || '[]'); } catch (e) {}
+  box.innerHTML = '';
+  if (!list.length) return;
+  const h = document.createElement('div');
+  h.style.cssText = 'font-weight:800;font-size:.85rem;margin-bottom:6px;';
+  h.textContent = '💾 Saved advisories (on this device)';
+  box.appendChild(h);
+  list.forEach((a, i) => {
+    const d = document.createElement('details');
+    d.style.cssText = 'border-top:1px solid #ddd;padding:6px 0;font-size:.8rem;';
+    const sm = document.createElement('summary');
+    sm.style.cursor = 'pointer';
+    sm.textContent = a.city + ' · ' + a.time;
+    const pre = document.createElement('div');
+    pre.style.cssText = 'white-space:pre-wrap;margin:6px 0;';
+    pre.textContent = a.text;
+    const b1 = document.createElement('button');
+    b1.type = 'button'; b1.textContent = '📤 Share';
+    b1.style.cssText = 'margin-right:8px;padding:4px 10px;border:0;border-radius:8px;background:#25d366;color:#fff;cursor:pointer;';
+    b1.onclick = () => shareText(a.text);
+    const b2 = document.createElement('button');
+    b2.type = 'button'; b2.textContent = '🗑️ Delete';
+    b2.style.cssText = 'padding:4px 10px;border:0;border-radius:8px;background:#ddd;cursor:pointer;';
+    b2.onclick = () => deleteSaved(i);
+    d.append(sm, pre, b1, b2);
+    box.appendChild(d);
+  });
+}
+
 window.onload = () => {
+  renderSaved();
   const city = document.getElementById('cityInput').value;
   if (city) getWeather();
 };
