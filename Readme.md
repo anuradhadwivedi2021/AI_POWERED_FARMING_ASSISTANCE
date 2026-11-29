@@ -1,345 +1,115 @@
-<<<<<<< HEAD
----
-title: AI POWERED FARMING ASSISTANCE
-emoji: 👀
-colorFrom: green
-colorTo: indigo
-sdk: docker
-pinned: false
-license: mit
----
+# 🌾 CropSense AI / KisanMitra AI
 
-Check out the configuration reference at https://huggingface.co/docs/hub/spaces-config-reference
-=======
-# 🌾 CropSense AI — Smart Farming Assistant
+**Har kisan ka apna AI saathi** — a multilingual (हिंदी / मराठी / English), mobile-friendly, voice-enabled farming assistant that turns local weather, crop details and a leaf photo into short, timely advice a farmer can act on.
 
-> An AI-powered personal farming assistant built for Indian farmers using Python, Flask, Scikit-learn, and Gemini AI.
+🔗 **Live app:** https://ai-powered-farming-assistance.onrender.com
 
-![Python](https://img.shields.io/badge/Python-3.10-blue)
-![Flask](https://img.shields.io/badge/Flask-3.0-green)
-![ML Accuracy](https://img.shields.io/badge/ML%20Accuracy-99.55%25-brightgreen)
-![License](https://img.shields.io/badge/License-MIT-yellow)
-![Deployed](https://img.shields.io/badge/Deployed-Render-purple)
+Built for **Pune Hacks (29 Nov 2026) · Problem Statement PS 03 — KisanMitra: Localized Farm Decision Support**.
+The CropSense core is our final-year project (JSPM University, Pune); the decision-support features added for Pune Hacks are listed under [What's new](#-whats-new-for-pune-hacks).
 
 ---
 
-## 🌐 Live Demo
+## ✨ Features
 
-🚀 **Deployed on Render:** [https://ai-powered-farming-assistance.onrender.com/](https://ai-powered-farming-assistance.onrender.com/)
+| Feature | What it does |
+|---|---|
+| 🌦️ **Weather advisory** | 5-day forecast for the farmer's place, with a 48-hour rain-chance advisory. Every advisory shows its **data source and timestamp**. |
+| 📸 **Leaf-photo triage** | Gemini Vision flags a *likely* problem with a **confidence level** and a "show a local agri expert / KVK" referral. A preliminary aid, never a final diagnosis. |
+| 🎙️ **Voice-first** | Speak your question (Web Speech API) and hear answers read aloud (gTTS) in Hindi, Marathi or English. |
+| 💾 **Save & share** | Save an advisory on the device and share it on WhatsApp with family or an extension worker. |
+| 🌱 **ML crop recommendation** | Random Forest model (scikit-learn) on N, P, K, temperature, humidity, pH and rainfall. Shows top-3 crops with confidence and a fertiliser guide. |
+| 🤖 **AI chatbot** | Gemini-powered farming assistant that replies in the language the farmer writes in. |
+| 💹 **Mandi prices, 🏛️ schemes, 💰 expense tracker, 💡 tips, 🌾 smart field mode** | Full farmer platform behind a single login. |
+| 📲 **SMS weather alert** | Optional Twilio SMS with today's weather and a short farming tip. |
 
-> ⚠️ Note: Free instance hai — pehli baar load hone mein 50 seconds lag sakte hain.
+## 🆕 What's new for Pune Hacks
 
----
+Everything below was built on the `pune-hacks` branch during the event:
 
-## 📌 Project Info
+- Weather advisory with source, timestamp and rain-chance probability
+- Leaf-photo triage v2: confidence level + expert referral enforced in code
+- Saved advisories on device + one-tap WhatsApp share
+- Gemini model fallback, so the chatbot and photo triage keep working when one model's daily quota is exhausted
 
-| Detail | Info |
-|--------|------|
-| **Project Name** | CropSense AI — Smart Farming Assistant |
-| **University** | JSPM University, Pune |
-| **Department** | School of Computational Sciences |
-| **Live Demo** | [Click Here 🚀](https://ai-powered-farming-assistance.onrender.com/) |
+## 🛡️ Responsible by design
 
----
+- Advice always shows its **source and time**; rain is shown as a **probability**, not a promise.
+- Photo triage returns **confidence levels, not verdicts**, and refers to an expert whenever confidence is not high or severity is high.
+- Passwords are hashed with bcrypt; pages and APIs require login.
+- Recommendations are intended to be validated with agronomy experts before wider rollout.
 
-## 📖 About the Project
+## 🧰 Tech stack
 
-**CropSense AI** is an intelligent web-based farming assistant that helps Indian farmers make better agricultural decisions using Artificial Intelligence and Machine Learning.
+Python · Flask · Flask-Login · SQLAlchemy · PostgreSQL (production) / SQLite or SQL Server (local) · scikit-learn · pandas · Gemini API (text + vision) · OpenWeather API · Web Speech API · gTTS · Twilio · Gunicorn · Render
 
-The system provides:
-- 🌱 **AI-powered crop recommendations** based on soil NPK values, pH, temperature, humidity and rainfall
-- 🐛 **Plant disease detection** using image analysis (Gemini Vision AI)
-- 🤖 **Multilingual AI chatbot** supporting 10 Indian languages
-- 📊 **Real-time market prices** for 35+ commodities
-- 🌤️ **Weather forecasting** with farming-specific advice
-- 🏛️ **Government scheme information** with direct apply links
-- 💰 **Farm expense tracking** with category-wise analytics
-- 💡 **Expert farming tips** across 7 categories
+## 🚀 Run locally
 
----
-
-## 🚀 Features
-
-### 🧪 ML-Powered Crop Recommendation
-- Trained on **Kaggle Crop Recommendation Dataset** (2200 samples, 22 crops)
-- **Random Forest Classifier** — 99.55% accuracy
-- Input: N, P, K, Temperature, Humidity, pH, Rainfall
-- Output: Top 3 crop recommendations with confidence scores
-
-### 🐛 Pest & Disease Detection
-- Upload plant leaf photo
-- **Gemini Vision AI** analyzes and identifies disease
-- Provides severity level, treatment plan, and prevention tips
-
-### 🤖 AI Chatbot
-- Powered by **Google Gemini 2.5 Flash**
-- Auto-detects language — replies in same language
-- Supports: Hindi, English, Hinglish, Marathi, Punjabi, Gujarati, Telugu, Tamil, Bengali, Kannada
-- Voice input support
-
-### 🌤️ Weather Dashboard
-- Real-time weather data via **OpenWeatherMap API**
-- 5-day forecast
-- AI-generated farming advice based on current weather
-
-### 📊 Live Market Prices
-- 35+ commodities with daily price updates
-- Filter by category (Grains, Vegetables, Fruits, Pulses, Spices)
-- Filter by state
-
-### 🏛️ Government Schemes
-- 12 real government schemes
-- PM Kisan Samman Nidhi, Fasal Bima, KCC, KUSUM Solar Pump, and more
-- Direct apply links
-
-### 💰 Expense Tracker
-- Track farm expenses by category
-- Category-wise breakdown with progress bars
-- Average expense calculation
-
----
-
-## 🛠️ Technology Stack
-
-### Backend
-| Technology | Purpose |
-|-----------|---------|
-| Python 3.10 | Primary programming language |
-| Flask 3.0 | Web framework |
-| Flask-Login | User authentication |
-| Flask-SQLAlchemy | Database ORM |
-| Flask-Bcrypt | Password hashing |
-
-### Machine Learning
-| Library | Purpose |
-|---------|---------|
-| Scikit-learn | Random Forest ML model |
-| Pandas | Data processing |
-| NumPy | Numerical computing |
-| Pickle | Model serialization |
-
-### AI & APIs
-| Service | Purpose |
-|---------|---------|
-| Google Gemini 2.5 Flash | Chatbot + Pest Detection |
-| OpenWeatherMap API | Real-time weather data |
-
-### Frontend
-| Technology | Purpose |
-|-----------|---------|
-| HTML5 | Structure |
-| CSS3 + Inter Font | Styling |
-| JavaScript (ES6+) | Interactivity |
-
-### Database
-| Technology | Purpose |
-|-----------|---------|
-| SQLite | User data, expenses, history |
-
----
-
-## 📁 Project Structure
-```
-ai_farming_assistant/
-│
-├── app.py                  # Main Flask application
-├── config.py               # Configuration settings
-├── database.py             # Database models
-├── requirements.txt        # Python dependencies
-├── .env                    # API keys (not in repo)
-│
-├── models/
-│   ├── train_model.py      # ML model training script
-│   ├── crop_model.pkl      # Trained Random Forest model
-│   ├── label_encoder.pkl   # Label encoder
-│   ├── crop_info.pkl       # Model metadata
-│   └── Crop_recommendation.csv  # Kaggle dataset
-│
-├── templates/
-│   ├── base.html           # Base template
-│   ├── index.html          # Landing page
-│   ├── login.html          # Login/Register
-│   ├── dashboard.html      # Main dashboard
-│   ├── crop.html           # Crop recommendation
-│   ├── pest.html           # Pest detection
-│   ├── chatbot.html        # AI chatbot
-│   ├── weather.html        # Weather forecast
-│   ├── market.html         # Market prices
-│   ├── schemes.html        # Govt schemes
-│   ├── expense.html        # Expense tracker
-│   └── tips.html           # Farming tips
-│
-├── static/
-│   ├── css/style.css       # Main stylesheet
-│   └── js/main.js          # Main JavaScript
-│
-├── database/
-│   └── farming.db          # SQLite database
-│
-└── uploads/                # Pest detection image uploads
-```
-
----
-
-## ⚙️ Installation & Setup
-
-### Prerequisites
-- Python 3.10 or higher
-- pip (Python package manager)
-- Git
-
-### Step 1 — Clone the Repository
 ```bash
-git clone https://github.com/yourusername/cropsense-ai.git
-cd cropsense-ai
-```
+git clone <your-repo-url>
+cd AI_POWERED_FARMING_ASSISTANCE
 
-### Step 2 — Create Virtual Environment
-```bash
 python -m venv venv
+venv\Scripts\activate          # Windows
+# source venv/bin/activate     # macOS / Linux
 
-# Windows
-venv\Scripts\activate
+pip install -r requirements-render.txt
 ```
 
-### Step 3 — Install Dependencies
-```bash
-pip install -r requirements.txt
-```
+Create a `.env` file in the project root (never commit it):
 
-### Step 4 — Configure API Keys
-Create a `.env` file in the root directory:
 ```env
-SECRET_KEY=your-secret-key-here
-WEATHER_API_KEY=your-openweathermap-api-key
-GEMINI_API_KEY=your-google-gemini-api-key
+SECRET_KEY=change-me
+GEMINI_API_KEY=your-gemini-key
+WEATHER_API_KEY=your-openweather-key
+
+# Database: use any one
+DATABASE_URL=sqlite:///local.db
+# or SQL Server on Windows: DB_SERVER, DB_NAME, DB_DRIVER, DB_AUTH_MODE
+
+# Optional
+GEMINI_MODELS=gemini-3.8-flash,gemini-3.7-flash,gemini-3.6-flash,gemini-3.5-flash-lite,gemini-2.5-flash
+TWILIO_ACCOUNT_SID=
+TWILIO_AUTH_TOKEN=
+TWILIO_PHONE=
 ```
 
-**Get API Keys:**
-- OpenWeatherMap: https://openweathermap.org/api (Free)
-- Google Gemini: https://aistudio.google.com (Free)
+Then run:
 
-### Step 5 — Train ML Model
-```bash
-cd models
-python train_model.py
-cd ..
-```
-
-### Step 6 — Run the Application
 ```bash
 python app.py
 ```
 
-Open browser: **http://127.0.0.1:5000**
+Open http://127.0.0.1:5000
 
----
+## ☁️ Deploy on Render
 
-## 🗄️ Database Schema
+1. Create a **Web Service** from this GitHub repo and attach a Render **PostgreSQL** database (`DATABASE_URL` is set automatically).
+2. Build command: `pip install -r requirements-render.txt`
+3. Start command: `gunicorn app:app` (also in `Procfile`)
+4. Add `SECRET_KEY`, `GEMINI_API_KEY` and `WEATHER_API_KEY` under **Environment**.
 
-### User Table
-| Column | Type | Description |
-|--------|------|-------------|
-| id | Integer | Primary Key |
-| name | String | Full name |
-| email | String | Unique email |
-| password | String | Hashed password |
-| phone | String | Phone number |
-| location | String | City/Village |
+## 📁 Project structure
 
-### CropHistory Table
-| Column | Type | Description |
-|--------|------|-------------|
-| id | Integer | Primary Key |
-| user_id | Integer | Foreign Key |
-| crop_name | String | Predicted crop |
-| soil_type | String | Soil/NPK data |
-| season | String | Season/Climate |
+```
+app.py              Flask routes and APIs
+config.py           Configuration (env-based)
+database.py         SQLAlchemy models
+translations.py     Hindi / Marathi / English strings
+models/             Crop recommendation model + training script + dataset
+templates/          HTML pages (dashboard, weather, pest, chatbot, crop, market ...)
+static/             CSS and JavaScript
+```
 
-### ExpenseRecord Table
-| Column | Type | Description |
-|--------|------|-------------|
-| id | Integer | Primary Key |
-| user_id | Integer | Foreign Key |
-| title | String | Expense name |
-| amount | Float | Amount in ₹ |
-| category | String | Expense category |
+## 🗺️ Roadmap
 
----
+- Crop-stage calendar and reminders
+- Full offline mode (page caching, not just saved text)
+- Server-side weather proxy so API keys never reach the browser
+- Rate limiting and automated tests
 
-## 🤖 ML Model Details
+## 👩‍💻 Author
 
-| Detail | Value |
-|--------|-------|
-| **Algorithm** | Random Forest Classifier |
-| **Dataset** | Kaggle Crop Recommendation Dataset |
-| **Training Samples** | 1760 (80%) |
-| **Testing Samples** | 440 (20%) |
-| **Total Samples** | 2200 |
-| **Number of Crops** | 22 |
-| **Accuracy** | 99.55% |
-| **Features** | N, P, K, Temperature, Humidity, pH, Rainfall |
+**Anuradha Dwivedi** — MCA Amity university
+[LinkedIn](https://linkedin.com/in/anuradha-dwivedi-6523512a1)
 
-### Supported Crops
-Rice, Wheat, Maize, Cotton, Sugarcane, Chickpea, Kidney Beans,
-Pigeon Peas, Moth Beans, Mung Bean, Black Gram, Lentil,
-Pomegranate, Banana, Mango, Grapes, Watermelon, Muskmelon,
-Apple, Orange, Papaya, Coconut, Jute, Coffee
-
----
-
-## 📸 Screenshots
-
-| Page | Description |
-|------|-------------|
-| Homepage | Modern landing page with farmer illustration |
-| Login/Register | Split-screen authentication |
-| Dashboard | Stats, quick access, profit calculator |
-| Crop Recommendation | ML Model + Simple mode |
-| Pest Detection | AI image analysis |
-| AI Chatbot | Multilingual chat interface |
-| Weather | Real-time forecast dashboard |
-| Market Prices | Live commodity prices with ticker |
-| Govt Schemes | 12 schemes with apply links |
-| Expense Tracker | Category-wise expense analytics |
-
----
-
-## 🔮 Future Scope
-
-- [ ] Mobile app (React Native / Flutter)
-- [ ] IoT sensor integration (soil moisture, temperature)
-- [ ] Satellite imagery for crop health monitoring
-- [ ] Price prediction using time-series ML
-- [ ] Community forum for farmers
-- [ ] Offline mode support
-- [ ] SMS alerts for weather warnings
-- [ ] Integration with e-commerce for selling crops
-
----
-
-## 📚 References
-
-1. Kamilaris & Prenafeta-Boldú — *Deep Learning in Agriculture* (2018)
-2. Shankar et al. — *Crop Yield Prediction using ML* (2019)
-3. Wolfert et al. — *Big Data in Smart Farming* (2017)
-4. Mohanty et al. — *Plant Disease Detection using Deep Learning* (2016)
-5. Kaggle — *Crop Recommendation Dataset* by Atharva Ingle
-
----
-
-## 📄 License
-
-This project is developed for academic purposes at JSPM University, Pune.
-
----
-
-<div align="center">
-  <strong>🌾 CropSense AI — Empowering Indian Farmers with Technology 🌾</strong>
-  <br/>
-  Made with 💚 by Anuradha Dwivedi
-  <br/><br/>
-  🌐 <a href="https://ai-powered-farming-assistance.onrender.com/">Live Demo</a> &nbsp;|&nbsp;
-  ⭐ Star this repo if you found it helpful!
-</div>
->>>>>>> 45bb309ab610896c4a57ff69f7c3cfcb6ee7b61a
+Solo participant, Pune Hacks 2026.
