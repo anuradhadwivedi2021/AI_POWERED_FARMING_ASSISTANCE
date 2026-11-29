@@ -9,6 +9,7 @@ import json
 import base64
 import pickle
 import io
+import time
 from datetime import datetime
 import pandas as pd
 import google.generativeai as genai
@@ -17,8 +18,10 @@ app = Flask(__name__)
 app.config.from_object(Config)
 
 # ─── GEMINI WITH MODEL FALLBACK ─────────────────────
-# Free tier mein har model ka alag daily quota hota hai.
-# Ek model ka quota khatam ho to agle model pe apne aap chala jayega.
+# Har model ka alag quota / load hota hai. Ek model busy (503), limit khatam (429),
+# ya available na ho (404) to app turant agle model pe chala jayega.
+# Apni list .env / Render me GEMINI_MODELS=model1,model2,model3 se de sakti ho
+# (sabse halka / tez model pehle rakho).
 GEMINI_MODELS = [
     m.strip() for m in os.environ.get(
         'GEMINI_MODELS',
@@ -30,19 +33,38 @@ def is_quota_error(e):
     msg = str(e).lower()
     return '429' in msg or 'quota' in msg or 'rate limit' in msg
 
+def is_busy_error(e):
+    """503 / overloaded / timeout: Google ka model abhi busy hai."""
+    msg = str(e).lower()
+    return ('503' in msg or 'unavailable' in msg or 'overloaded' in msg
+            or 'high demand' in msg or 'deadline' in msg or 'timeout' in msg
+            or 'timed out' in msg)
+
 def gemini_generate(content):
     genai.configure(api_key=os.environ.get('GEMINI_API_KEY', ''))
     last_err = None
+    started = time.time()
+    has_image = isinstance(content, list)          # photo wali request thodi slow hoti hai
+    per_model_timeout = 30 if has_image else 15    # har model ko itne second
+    total_budget      = 80 if has_image else 40    # poori koshish ka max time
+
     for model_name in GEMINI_MODELS:
+        if time.time() - started > total_budget:
+            break
         try:
-            return genai.GenerativeModel(model_name).generate_content(content)
+            # retry=None: Google ka SDK chup-chaap kai minute retry na kare
+            return genai.GenerativeModel(model_name).generate_content(
+                content,
+                request_options={'timeout': per_model_timeout, 'retry': None}
+            )
         except Exception as e:
-            if is_quota_error(e) or '404' in str(e) or 'not found' in str(e).lower():
-                print(f"GEMINI: {model_name} unavailable, trying next. ({str(e)[:80]})")
+            msg = str(e).lower()
+            if is_quota_error(e) or is_busy_error(e) or '404' in msg or 'not found' in msg:
+                print(f"GEMINI: {model_name} unavailable, trying next. ({str(e)[:90]})")
                 last_err = e
                 continue
             raise
-    raise last_err
+    raise last_err or Exception('Gemini unavailable')
 
 db.init_app(app)
 bcrypt = Bcrypt(app)
@@ -111,7 +133,7 @@ def api_tts():
         print(f"⚠️ TTS error: {e}")
         return jsonify({'error': 'Awaaz banane mein dikkat aayi, dobara try karo.'}), 500
 
- 
+
 with app.app_context():
     db.create_all()
 
@@ -253,7 +275,7 @@ def weather():
                            user=current_user,
                            weather_key=weather_key)
 
-                           # ─── SMART FIELD MODE ───────────────────────────────
+# ─── SMART FIELD MODE ───────────────────────────────
 @app.route('/smart-field')
 @login_required
 def smart_field():
@@ -468,6 +490,8 @@ ANSWER FORMAT (Markdown, like ChatGPT):
         print(f"CHAT ERROR: {e}")
         if is_quota_error(e):
             return jsonify({'reply': '⏳ AI abhi busy hai (daily limit poori ho gayi). Thodi der baad dobara try karo.', 'status': 'error'})
+        if is_busy_error(e):
+            return jsonify({'reply': '⏳ AI par abhi bahut load hai. Kuch second baad dobara try karo.', 'status': 'error'})
         return jsonify({'reply': '❌ Kuch dikkat aayi. Dobara try karo.', 'status': 'error'})
 
 # ─── PEST DETECTION API ─────────────────────────────
@@ -547,8 +571,6 @@ Set see_expert to true if confidence is not high OR severity is high."""
         })
 
 
-
-# ─── TTS API ─────────────────────────────────────────
 # ─── SMS WEATHER ALERT API ───────────────────────────
 @app.route('/api/send_weather_alert', methods=['POST'])
 @login_required
