@@ -327,6 +327,19 @@
 .sev-medium { background:#f4a261;color:white; }
 .sev-low    { background:#74c69d;color:#1b4332; }
 
+/* Confidence + expert referral (preliminary aid, never a final diagnosis) */
+.conf-chip { display:inline-flex;align-items:center;gap:6px;padding:5px 14px;border-radius:20px;
+  font-size:0.78rem;font-weight:700;margin-left:8px;border:1.5px solid rgba(255,255,255,0.6);color:white; }
+.conf-high   { background:rgba(116,198,157,0.35); }
+.conf-medium { background:rgba(244,162,97,0.45); }
+.conf-low    { background:rgba(230,57,70,0.45); }
+.possibilities { margin-top:0.9rem;font-size:0.8rem;opacity:0.9;position:relative;z-index:2; }
+.expert-box { background:#fff4e5;border:1.5px solid #f4a261;border-radius:16px;padding:1rem 1.2rem;
+  margin-bottom:1rem;color:#5a3300;font-size:0.88rem;line-height:1.6; }
+.expert-box b { color:#8a4b00; }
+.expert-box.expert-soft { background:#f0faf4;border-color:#b7e4c7;color:#1b4332; }
+.disclaimer-note { font-size:0.74rem;color:#52796f;line-height:1.6;margin:0 0 1rem;padding:0 4px; }
+
 .result-desc {
   font-size:0.88rem;
   opacity:0.85;
@@ -396,7 +409,7 @@
   <div class="pest-hero">
     <div>
       <div class="pest-hero-title">🐛 AI Pest & Disease Detection</div>
-      <div class="pest-hero-sub">Upload a plant photo — AI instantly identifies disease and suggests treatment</div>
+      <div class="pest-hero-sub">Upload a plant photo — AI gives a preliminary guess with a confidence level. Not a final diagnosis.</div>
     </div>
     <div class="pest-hero-badge">
       <span>🤖</span> Powered by Gemini Vision AI
@@ -479,7 +492,7 @@
             </div>
             <div class="how-step">
               <div class="how-step-num">3</div>
-              Get disease name, severity & treatment instantly
+              Get a likely issue, confidence level & safe first steps
             </div>
           </div>
         </div>
@@ -534,11 +547,16 @@
             <div class="result-pest-icon" id="pestIcon">🐛</div>
             <div>
               <div class="result-pest-name" id="pestName">--</div>
-              <div id="severityBadge"></div>
+              <div id="severityBadge" style="display:flex;flex-wrap:wrap;gap:6px 0;align-items:center;"></div>
             </div>
           </div>
           <div class="result-desc" id="pestDesc">--</div>
+          <div class="possibilities" id="pestPossibilities" style="display:none;"></div>
         </div>
+
+        <!-- Expert referral (always visible when confidence is not high or severity is high) -->
+        <div class="expert-box" id="expertBox" style="display:none;"></div>
+        <div class="disclaimer-note">⚠️ This is a preliminary AI aid based on one photo, not a diagnosis. Confirm with a local agri expert / KVK (Krishi Vigyan Kendra) before spraying or buying any chemical.</div>
 
         <!-- Treatment -->
         <div class="info-card">
@@ -643,8 +661,39 @@ async function detectPest() {
       low:    { cls:'sev-low',    label:'🟢 Low Severity' }
     };
     const s = sevMap[sev] || sevMap.medium;
+    const conf = ['high','medium','low'].includes(data.confidence) ? data.confidence : 'low';
+    const confMap = {
+      high:   { cls:'conf-high',   label:'✅ Confidence: High' },
+      medium: { cls:'conf-medium', label:'🟡 Confidence: Medium' },
+      low:    { cls:'conf-low',    label:'⚠️ Confidence: Low' }
+    };
     document.getElementById('severityBadge').innerHTML =
-      `<span class="severity-chip ${s.cls}">${s.label}</span>`;
+      `<span class="severity-chip ${s.cls}">${s.label}</span>` +
+      `<span class="conf-chip ${confMap[conf].cls}">${confMap[conf].label}</span>`;
+
+    // Other possibilities (built with textContent, no HTML injection)
+    const posBox = document.getElementById('pestPossibilities');
+    posBox.textContent = '';
+    const others = Array.isArray(data.other_possibilities) ? data.other_possibilities.filter(Boolean) : [];
+    if (others.length) {
+      posBox.textContent = 'Other possibilities: ' + others.join(' • ');
+      posBox.style.display = 'block';
+    } else {
+      posBox.style.display = 'none';
+    }
+
+    // Expert referral box
+    const expertBox = document.getElementById('expertBox');
+    expertBox.textContent = '';
+    const needExpert = data.see_expert === true || conf !== 'high' || sev === 'high';
+    const b = document.createElement('b');
+    b.textContent = needExpert
+      ? '👨‍🌾 Please show this to a local agri expert / KVK. '
+      : '👨‍🌾 Still worth a quick check with a local agri expert / KVK. ';
+    expertBox.appendChild(b);
+    expertBox.appendChild(document.createTextNode(data.expert_note || ''));
+    expertBox.classList.toggle('expert-soft', !needExpert);
+    expertBox.style.display = 'block';
 
     // Treatment & Prevention — strip <p> tags and re-render as clean list
     function renderList(html) {
@@ -658,7 +707,7 @@ async function detectPest() {
     document.getElementById('pestLoading').style.display = 'none';
     document.getElementById('pestResult').style.display  = 'block';
 
-    if (typeof showToast === 'function') showToast('Disease detected! Check the results. 🔬', 'success');
+    if (typeof showToast === 'function') showToast('Preliminary result ready. Please confirm with an agri expert. 🔬', 'success');
 
   } catch(e) {
     document.getElementById('pestLoading').style.display  = 'none';
