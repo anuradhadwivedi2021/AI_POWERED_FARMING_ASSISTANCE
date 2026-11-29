@@ -396,12 +396,19 @@ def api_ml_crop():
 @login_required
 def api_chat():
     data    = request.get_json()
-    message = data.get('message', '')
+    message = (data.get('message', '') or '')[:1000]
+
+    # Pichli baatcheet (ChatGPT ki tarah context yaad rakhne ke liye)
+    convo = ''
+    for h in (data.get('history') or [])[-8:]:
+        who = 'Farmer' if h.get('role') == 'user' else 'CropSense AI'
+        convo += f"{who}: {str(h.get('text', ''))[:600]}\n"
+    convo_block = f"Conversation so far:\n{convo}\n" if convo else ''
 
     try:
         prompt = f"""You are CropSense AI — an expert Indian farming assistant.
 
-Farmer's message: "{message}"
+{convo_block}Farmer's new message: "{message}"
 
 MOST IMPORTANT RULE — LANGUAGE DETECTION:
 - Detect what language the farmer used in their message
@@ -423,7 +430,14 @@ FARMING RULES:
 - Use relevant emojis
 - Maximum 200 words
 - Indian farming context only
-- Real crop names, fertilizer doses, government schemes"""
+- Real crop names, fertilizer doses, government schemes
+- Use the conversation so far to understand follow-up questions
+
+ANSWER FORMAT (Markdown, like ChatGPT):
+- Start with a 1-2 line direct answer
+- Then short bullet points (use "- ") with **bold** key terms
+- Use numbered steps (1. 2. 3.) for procedures
+- Keep paragraphs short, no long walls of text"""
 
         response = gemini_generate(prompt)
         return jsonify({'reply': response.text, 'status': 'ok'})

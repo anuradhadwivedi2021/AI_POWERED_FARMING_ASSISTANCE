@@ -575,6 +575,13 @@
 {% endblock %}
 
 {% block extra_js %}
+<style>
+.msg-bubble.md p  { margin: 0 0 8px; }
+.msg-bubble.md p:last-child, .msg-bubble.md ul:last-child, .msg-bubble.md ol:last-child { margin-bottom: 0; }
+.msg-bubble.md ul, .msg-bubble.md ol { margin: 4px 0 8px; padding-left: 20px; }
+.msg-bubble.md li { margin-bottom: 4px; }
+.msg-bubble.md code { background: rgba(0,0,0,0.07); padding: 1px 5px; border-radius: 4px; }
+</style>
 <script>
 let currentLang = 'hi';
 let isRecording = false;
@@ -599,28 +606,75 @@ function sendQuick(text) {
   sendMessage();
 }
 
+// ── Markdown (ChatGPT jaisa) — pehle HTML escape, phir safe formatting ──
+let chatHistory = [];
+
+function escapeHtml(str) {
+  return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+function inlineMd(t) {
+  return t
+    .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+    .replace(/(^|[^*])\*(?!\s)([^*\n]+?)\*(?!\*)/g, '$1<em>$2</em>')
+    .replace(/`([^`]+)`/g, '<code>$1</code>');
+}
+
+function renderMarkdown(src) {
+  const lines = escapeHtml(src).split('\n');
+  const out = [];
+  let list = null;
+  const closeList = () => { if (list) { out.push('</' + list + '>'); list = null; } };
+  for (const line of lines) {
+    const h  = line.match(/^\s*#{1,6}\s+(.*)$/);
+    const ul = line.match(/^\s*[-*•]\s+(.*)$/);
+    const ol = line.match(/^\s*\d+[.)]\s+(.*)$/);
+    if (h) {
+      closeList(); out.push('<p><strong>' + inlineMd(h[1]) + '</strong></p>');
+    } else if (ul) {
+      if (list !== 'ul') { closeList(); out.push('<ul>'); list = 'ul'; }
+      out.push('<li>' + inlineMd(ul[1]) + '</li>');
+    } else if (ol) {
+      if (list !== 'ol') { closeList(); out.push('<ol>'); list = 'ol'; }
+      out.push('<li>' + inlineMd(ol[1]) + '</li>');
+    } else {
+      closeList();
+      if (line.trim() !== '') out.push('<p>' + inlineMd(line) + '</p>');
+    }
+  }
+  closeList();
+  return out.join('');
+}
+
+function plainText(src) {
+  return String(src).replace(/[*#_`]/g, '').replace(/\n+/g, '. ').trim();
+}
+
 function addMessage(text, isUser) {
   const container = document.getElementById('chatMessages');
   const time      = getTime();
   const div       = document.createElement('div');
   div.className   = `msg ${isUser ? 'user' : ''}`;
-  
-  // Speaker button sirf bot messages mein
-  const speakerBtn = isUser ? '' : `
-  <button onclick="speakText(this, \`${text.replace(/`/g, '')}\`)" 
-    style="background:none;border:1.5px solid #d8f3dc;border-radius:8px;
-           padding:3px 8px;cursor:pointer;font-size:0.75rem;color:#2d6a4f;
-           margin-top:4px;">
-    🔊 Suno
-  </button>`;
 
-div.innerHTML = `
+  const bubbleHtml = isUser ? escapeHtml(text) : renderMarkdown(text);
+
+  div.innerHTML = `
     <div class="msg-avatar ${isUser ? 'user' : 'bot'}">${isUser ? '👤' : '🌾'}</div>
     <div class="msg-content">
-      <div class="msg-bubble ${isUser ? 'user' : 'bot'}">${text}</div>
-      ${speakerBtn}
+      <div class="msg-bubble ${isUser ? 'user' : 'bot'} md">${bubbleHtml}</div>
+      <div class="msg-actions"></div>
       <div class="msg-time">${time}</div>
     </div>`;
+
+  // Speaker button sirf bot messages mein
+  if (!isUser) {
+    const btn = document.createElement('button');
+    btn.textContent = '🔊 Suno';
+    btn.style.cssText = 'background:none;border:1.5px solid #d8f3dc;border-radius:8px;padding:3px 8px;cursor:pointer;font-size:0.75rem;color:#2d6a4f;margin-top:4px;';
+    btn.addEventListener('click', () => speakText(btn, plainText(text)));
+    div.querySelector('.msg-actions').appendChild(btn);
+  }
+
   container.appendChild(div);
   container.scrollTop = container.scrollHeight;
 }
@@ -647,6 +701,7 @@ function removeTyping() {
 }
 
 function clearChat() {
+  chatHistory = [];
   const container = document.getElementById('chatMessages');
   container.innerHTML = `
     <div class="date-sep"><span>Today</span></div>
@@ -673,11 +728,15 @@ async function sendMessage() {
     const res  = await fetch('/api/chat', {
       method:  'POST',
       headers: { 'Content-Type': 'application/json' },
-      body:    JSON.stringify({ message: text, language: currentLang })
+      body:    JSON.stringify({ message: text, language: currentLang, history: chatHistory.slice(-8) })
     });
     const data = await res.json();
     removeTyping();
     addMessage(data.reply || 'Sorry, no response!', false);
+    if (data.status === 'ok' && data.reply) {
+      chatHistory.push({ role: 'user', text: text });
+      chatHistory.push({ role: 'bot',  text: data.reply });
+    }
   } catch(e) {
     removeTyping();
     addMessage('❌ Connection error! Please try again.', false);
