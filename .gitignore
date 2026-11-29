@@ -28,5 +28,3 @@ Thumbs.db
 # Logs
 *.log
 
-# API keys file agar alag hai
-config.pyc
