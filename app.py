@@ -16,6 +16,34 @@ import google.generativeai as genai
 app = Flask(__name__)
 app.config.from_object(Config)
 
+# ─── GEMINI WITH MODEL FALLBACK ─────────────────────
+# Free tier mein har model ka alag daily quota hota hai.
+# Ek model ka quota khatam ho to agle model pe apne aap chala jayega.
+GEMINI_MODELS = [
+    m.strip() for m in os.environ.get(
+        'GEMINI_MODELS',
+        'gemini-3.8-flash,gemini-3.7-flash,gemini-3.6-flash,gemini-3.5-flash-lite,gemini-2.5-flash'
+    ).split(',') if m.strip()
+]
+
+def is_quota_error(e):
+    msg = str(e).lower()
+    return '429' in msg or 'quota' in msg or 'rate limit' in msg
+
+def gemini_generate(content):
+    genai.configure(api_key=os.environ.get('GEMINI_API_KEY', ''))
+    last_err = None
+    for model_name in GEMINI_MODELS:
+        try:
+            return genai.GenerativeModel(model_name).generate_content(content)
+        except Exception as e:
+            if is_quota_error(e) or '404' in str(e) or 'not found' in str(e).lower():
+                print(f"GEMINI: {model_name} unavailable, trying next. ({str(e)[:80]})")
+                last_err = e
+                continue
+            raise
+    raise last_err
+
 db.init_app(app)
 bcrypt = Bcrypt(app)
 
@@ -371,10 +399,6 @@ def api_chat():
     message = data.get('message', '')
 
     try:
-        gemini_key = os.environ.get('GEMINI_API_KEY', '')
-        genai.configure(api_key=gemini_key)
-        model = genai.GenerativeModel('gemini-3.8-flash')
-
         prompt = f"""You are CropSense AI — an expert Indian farming assistant.
 
 Farmer's message: "{message}"
@@ -401,12 +425,14 @@ FARMING RULES:
 - Indian farming context only
 - Real crop names, fertilizer doses, government schemes"""
 
-        response = model.generate_content(prompt)
+        response = gemini_generate(prompt)
         return jsonify({'reply': response.text, 'status': 'ok'})
 
     except Exception as e:
         print(f"CHAT ERROR: {e}")
-        return jsonify({'reply': f'❌ Error: {str(e)}', 'status': 'error'})
+        if is_quota_error(e):
+            return jsonify({'reply': '⏳ AI abhi busy hai (daily limit poori ho gayi). Thodi der baad dobara try karo.', 'status': 'error'})
+        return jsonify({'reply': '❌ Kuch dikkat aayi. Dobara try karo.', 'status': 'error'})
 
 # ─── PEST DETECTION API ─────────────────────────────
 @app.route('/api/detect_pest', methods=['POST'])
@@ -419,10 +445,6 @@ def api_detect_pest():
     crop_type = request.form.get('crop_type', 'unknown crop')
 
     try:
-        gemini_key = os.environ.get('GEMINI_API_KEY', '')
-        genai.configure(api_key=gemini_key)
-        model = genai.GenerativeModel('gemini-3.8-flash')
-
         img_bytes = file.read()
         img_b64   = base64.b64encode(img_bytes).decode()
 
@@ -445,7 +467,7 @@ Respond ONLY in this exact JSON format (no markdown, no extra text):
 }}
 Set see_expert to true if confidence is not high OR severity is high."""
 
-        response = model.generate_content([
+        response = gemini_generate([
             prompt,
             {'mime_type': file.content_type or 'image/jpeg', 'data': img_b64}
         ])
