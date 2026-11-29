@@ -592,12 +592,22 @@ async function getWeather() {
       return;
     }
     const fData  = await fRes.json();
+    // Group the 3-hour slots by the farmer's LOCAL calendar day, and keep the day's
+    // high, low, peak rain chance and the slot closest to noon for the icon/description.
+    // (Using only the first slot of each day showed 5:30 am temperatures for tomorrow onwards.)
     const dailyMap = {};
-    const popMap = {};
     fData.list.forEach(item => {
-      const date = item.dt_txt.split(' ')[0];
-      if (!dailyMap[date]) dailyMap[date] = item;
-      popMap[date] = Math.max(popMap[date] || 0, item.pop || 0);
+      const dt  = new Date(item.dt * 1000);
+      const key = dt.getFullYear() + '-' + (dt.getMonth() + 1) + '-' + dt.getDate();
+      const fromNoon = Math.abs(dt.getHours() + dt.getMinutes() / 60 - 12);
+      if (!dailyMap[key]) {
+        dailyMap[key] = { date: dt, tmax: -Infinity, tmin: Infinity, pop: 0, rep: item, repDiff: 99 };
+      }
+      const d = dailyMap[key];
+      d.tmax = Math.max(d.tmax, item.main.temp_max);
+      d.tmin = Math.min(d.tmin, item.main.temp_min);
+      d.pop  = Math.max(d.pop, item.pop || 0);
+      if (fromNoon < d.repDiff) { d.rep = item; d.repDiff = fromNoon; }
     });
 
     // Peak rain chance in any single 3-hour window over the next 48 hours (16 slots x 3h).
@@ -618,17 +628,16 @@ async function getWeather() {
       `<i>General guidance only. Confirm serious decisions with a local agri expert / KVK.</i>`;
 
     const forecastDays = Object.values(dailyMap).slice(0, 5);
-    document.getElementById('forecastGrid').innerHTML = forecastDays.map(day => {
-      const d    = new Date(day.dt_txt);
-      const icon = weatherIcons[day.weather[0].main] || '🌤️';
-      const t    = Math.round(day.main.temp);
+    document.getElementById('forecastGrid').innerHTML = forecastDays.map((day, idx) => {
+      const icon  = weatherIcons[day.rep.weather[0].main] || '🌤️';
+      const label = idx === 0 ? 'Today' : days[day.date.getDay()];
       return `
         <div class="forecast-item">
-          <div class="forecast-day">${days[d.getDay()]}</div>
+          <div class="forecast-day">${label}</div>
           <div class="forecast-icon">${icon}</div>
-          <div class="forecast-temp">${t}°C</div>
-          <div class="forecast-desc">${day.weather[0].description}</div>
-          <div class="forecast-desc">🌧️ peak ${Math.round((popMap[day.dt_txt.split(' ')[0]] || 0) * 100)}%</div>
+          <div class="forecast-temp">${Math.round(day.tmax)}° / ${Math.round(day.tmin)}°</div>
+          <div class="forecast-desc">${day.rep.weather[0].description}</div>
+          <div class="forecast-desc">🌧️ peak ${Math.round(day.pop * 100)}%</div>
         </div>`;
     }).join('');
 
