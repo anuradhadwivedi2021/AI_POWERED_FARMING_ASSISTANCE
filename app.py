@@ -25,7 +25,7 @@ app.config.from_object(Config)
 GEMINI_MODELS = [
     m.strip() for m in os.environ.get(
         'GEMINI_MODELS',
-        'gemini-3.8-flash,gemini-3.7-flash,gemini-3.6-flash,gemini-3.5-flash-lite,gemini-2.5-flash'
+        'gemini-3.6-flash,gemini-3.5-flash-lite,gemini-3.8-flash,gemini-3.7-flash,gemini-2.5-flash'
     ).split(',') if m.strip()
 ]
 
@@ -53,10 +53,12 @@ def gemini_generate(content):
             break
         try:
             # retry=None: Google ka SDK chup-chaap kai minute retry na kare
-            return genai.GenerativeModel(model_name).generate_content(
+            resp = genai.GenerativeModel(model_name).generate_content(
                 content,
                 request_options={'timeout': per_model_timeout, 'retry': None}
             )
+            print(f"GEMINI: answered by {model_name}")
+            return resp
         except Exception as e:
             msg = str(e).lower()
             if is_quota_error(e) or is_busy_error(e) or '404' in msg or 'not found' in msg:
@@ -437,6 +439,7 @@ def api_chat():
     data    = request.get_json()
     message = (data.get('message', '') or '')[:1000]
     voice   = bool(data.get('voice'))   # live voice call mode
+    print(f"CHAT voice={voice} message={message[:60]!r}")
 
     # Pichli baatcheet (ChatGPT ki tarah context yaad rakhne ke liye)
     convo = ''
@@ -447,6 +450,12 @@ def api_chat():
 
     try:
         prompt = f"""You are CropSense AI — an expert Indian farming assistant.
+
+ABOUT THIS APP (never contradict this):
+- You are built into the KisanMitra / CropSense web app.
+- The chat page has a 🎤 mic button (speech to text), a 📞 button for a live voice call, and a 🔊 Suno button under every reply (text to speech).
+- So you CAN talk by voice. NEVER say you cannot do voice calls or voice.
+- If the farmer asks about voice or calling, tell them to tap the 📞 button at the bottom of the chat.
 
 {convo_block}Farmer's new message: "{message}"
 
@@ -480,7 +489,8 @@ ANSWER FORMAT (Markdown, like ChatGPT):
 - Keep paragraphs short, no long walls of text"""
         if voice:
             prompt += ("\n\nVOICE CALL OVERRIDE (this replaces the format and length rules above): "
-                       "the farmer is talking to you on a live phone call. Reply in at most 3 short, natural "
+                       "this IS a live voice call and it is working, so never say you cannot talk by voice. "
+                       "The farmer is talking to you on a live phone call. Reply in at most 3 short, natural "
                        "spoken sentences. No lists, no markdown, no emojis, no symbols.")
 
         response = gemini_generate(prompt)

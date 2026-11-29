@@ -2,7 +2,7 @@
 
 **Har kisan ka apna AI saathi** — a multilingual (हिंदी / मराठी / English), mobile-friendly, voice-enabled farming assistant that turns local weather, crop details and a leaf photo into short, timely advice a farmer can act on.
 
-🔗 **Live app:** https://ai-powered-farming-assistance.onrender.com
+🔗 **Live app:** https://ai-powered-farming-assistance-0rul.onrender.com
 
 Built for **Pune Hacks (29 Nov 2026) · Problem Statement PS 03 — KisanMitra: Localized Farm Decision Support**.
 The CropSense core is our final-year project (JSPM University, Pune); the decision-support features added for Pune Hacks are listed under [What's new](#-whats-new-for-pune-hacks).
@@ -109,7 +109,7 @@ static/             CSS and JavaScript
 
 ## 👩‍💻 Author
 
-**Anuradha Dwivedi** — MCA Amity university
+**Anuradha Dwivedi** — MCA  Amity University, 
 [LinkedIn](https://linkedin.com/in/anuradha-dwivedi-6523512a1)
 
 Solo participant, Pune Hacks 2026.

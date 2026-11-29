@@ -90,31 +90,6 @@
   letter-spacing: 0.5px;
   margin-bottom: 0.75rem;
 }
-.lang-grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 0.5rem;
-}
-.lang-btn {
-  padding: 9px 8px;
-  border-radius: 10px;
-  border: 1.5px solid #d8f3dc;
-  background: #f8fffe;
-  color: #2d6a4f;
-  font-weight: 600;
-  font-size: 0.78rem;
-  cursor: pointer;
-  font-family: 'Inter', sans-serif;
-  transition: all 0.2s;
-  text-align: center;
-}
-.lang-btn:hover { background:#d8f3dc; }
-.lang-btn.active {
-  background: #2d6a4f;
-  color: white;
-  border-color: #2d6a4f;
-  box-shadow: 0 4px 12px rgba(45,106,79,0.25);
-}
 
 /* Quick Topics */
 .topics-card {
@@ -443,29 +418,29 @@
       </div>
     </div>
 
-    <!-- Language -->
-<!-- Auto Language -->
-<div class="lang-card">
-  <div class="lang-card-title">🌐 Language</div>
-  <div style="background:#f0faf4;border-radius:10px;padding:10px 12px;
-              font-size:0.78rem;color:#2d6a4f;font-weight:600;
-              display:flex;align-items:center;gap:8px;">
-    <span style="font-size:1.2rem;">🤖</span>
-    <span>Auto-detect — AI replies in your language automatically!</span>
-  </div>
-  <div style="margin-top:0.75rem;display:flex;flex-wrap:wrap;gap:0.4rem;">
-    <span style="background:#e8f5e9;color:#2d6a4f;padding:3px 8px;border-radius:6px;font-size:0.68rem;font-weight:600;">Hindi</span>
-    <span style="background:#e8f5e9;color:#2d6a4f;padding:3px 8px;border-radius:6px;font-size:0.68rem;font-weight:600;">English</span>
-    <span style="background:#e8f5e9;color:#2d6a4f;padding:3px 8px;border-radius:6px;font-size:0.68rem;font-weight:600;">Hinglish</span>
-    <span style="background:#e8f5e9;color:#2d6a4f;padding:3px 8px;border-radius:6px;font-size:0.68rem;font-weight:600;">Marathi</span>
-    <span style="background:#e8f5e9;color:#2d6a4f;padding:3px 8px;border-radius:6px;font-size:0.68rem;font-weight:600;">Punjabi</span>
-    <span style="background:#e8f5e9;color:#2d6a4f;padding:3px 8px;border-radius:6px;font-size:0.68rem;font-weight:600;">Gujarati</span>
-    <span style="background:#e8f5e9;color:#2d6a4f;padding:3px 8px;border-radius:6px;font-size:0.68rem;font-weight:600;">Telugu</span>
-    <span style="background:#e8f5e9;color:#2d6a4f;padding:3px 8px;border-radius:6px;font-size:0.68rem;font-weight:600;">Tamil</span>
-    <span style="background:#e8f5e9;color:#2d6a4f;padding:3px 8px;border-radius:6px;font-size:0.68rem;font-weight:600;">Bengali</span>
-    <span style="background:#e8f5e9;color:#2d6a4f;padding:3px 8px;border-radius:6px;font-size:0.68rem;font-weight:600;">Kannada</span>
-  </div>
-</div>
+    <!-- Auto Language -->
+    <div class="lang-card">
+      <div class="lang-card-title">🌐 Language</div>
+      <div style="background:#f0faf4;border-radius:10px;padding:10px 12px;
+                  font-size:0.78rem;color:#2d6a4f;font-weight:600;
+                  display:flex;align-items:center;gap:8px;">
+        <span style="font-size:1.2rem;">🤖</span>
+        <span>Auto-detect — AI replies in your language automatically!</span>
+      </div>
+      <div style="margin-top:0.75rem;display:flex;flex-wrap:wrap;gap:0.4rem;">
+        <span style="background:#e8f5e9;color:#2d6a4f;padding:3px 8px;border-radius:6px;font-size:0.68rem;font-weight:600;">Hindi</span>
+        <span style="background:#e8f5e9;color:#2d6a4f;padding:3px 8px;border-radius:6px;font-size:0.68rem;font-weight:600;">English</span>
+        <span style="background:#e8f5e9;color:#2d6a4f;padding:3px 8px;border-radius:6px;font-size:0.68rem;font-weight:600;">Hinglish</span>
+        <span style="background:#e8f5e9;color:#2d6a4f;padding:3px 8px;border-radius:6px;font-size:0.68rem;font-weight:600;">Marathi</span>
+        <span style="background:#e8f5e9;color:#2d6a4f;padding:3px 8px;border-radius:6px;font-size:0.68rem;font-weight:600;">Punjabi</span>
+        <span style="background:#e8f5e9;color:#2d6a4f;padding:3px 8px;border-radius:6px;font-size:0.68rem;font-weight:600;">Gujarati</span>
+        <span style="background:#e8f5e9;color:#2d6a4f;padding:3px 8px;border-radius:6px;font-size:0.68rem;font-weight:600;">Telugu</span>
+        <span style="background:#e8f5e9;color:#2d6a4f;padding:3px 8px;border-radius:6px;font-size:0.68rem;font-weight:600;">Tamil</span>
+        <span style="background:#e8f5e9;color:#2d6a4f;padding:3px 8px;border-radius:6px;font-size:0.68rem;font-weight:600;">Bengali</span>
+        <span style="background:#e8f5e9;color:#2d6a4f;padding:3px 8px;border-radius:6px;font-size:0.68rem;font-weight:600;">Kannada</span>
+      </div>
+    </div>
+
     <!-- Quick Topics -->
     <div class="topics-card">
       <div class="topics-title">⚡ Quick Topics</div>
@@ -514,7 +489,7 @@
           <div class="chat-header-name">CropSense AI Assistant</div>
           <div class="chat-header-status">
             <div class="status-dot"></div>
-            Online • Responds instantly
+            Online • Voice + Text
           </div>
         </div>
       </div>
@@ -538,7 +513,8 @@
             🌤️ <strong>Weather-based</strong> farming tips<br/>
             🏛️ <strong>Government schemes</strong> and how to apply<br/>
             💰 <strong>Market prices</strong> and best selling time<br/><br/>
-            Ask me anything in <strong>Hindi, English, Marathi or Punjabi!</strong> 😊
+            Ask me anything in <strong>Hindi, English, Marathi or Punjabi!</strong> 😊<br/>
+            🎤 Tap the mic to speak, or 📞 for a live voice call.
           </div>
           <div class="msg-time" id="botInitTime"></div>
         </div>
@@ -558,7 +534,7 @@
 
       <!-- Input Row -->
       <div class="input-row">
-        <button class="voice-btn" id="voiceBtn" onclick="toggleVoice()" title="Voice Input">🎤</button>
+        <button class="voice-btn" id="voiceBtn" onclick="toggleVoice()" title="Speak (sends automatically)">🎤</button>
         <button class="voice-btn" id="voiceChatBtn" onclick="startCall()" title="Voice Call with AI" style="background:#25d366;color:#fff;">📞</button>
         <input
           type="text"
@@ -585,6 +561,13 @@
   <div id="callOrb" style="width:140px;height:140px;border-radius:50%;background:#2d6a4f;display:flex;align-items:center;justify-content:center;font-size:62px;">🌾</div>
   <div id="callStatus" style="margin-top:24px;font-size:1.25rem;font-weight:800;">Connecting…</div>
   <div id="callText" style="margin-top:12px;max-width:540px;min-height:70px;opacity:.85;font-size:.95rem;line-height:1.5;"></div>
+  <div style="margin-top:10px;width:260px;">
+    <div style="font-size:.72rem;opacity:.7;margin-bottom:4px;">🎚️ Mic level (bolne par ye bar hilna chahiye)</div>
+    <div style="height:10px;border-radius:6px;background:rgba(255,255,255,.18);overflow:hidden;">
+      <div id="callMeter" style="height:100%;width:0%;background:#74c69d;transition:width .08s;"></div>
+    </div>
+  </div>
+  <div id="callDebug" style="margin-top:10px;max-width:540px;font-size:.7rem;opacity:.6;font-family:monospace;white-space:pre-line;"></div>
   <button type="button" onclick="endCall()" style="margin-top:26px;padding:14px 36px;border:0;border-radius:40px;background:#e5383b;color:#fff;font-size:1.05rem;font-weight:800;cursor:pointer;">📞 End Call</button>
 </div>
 <style>
@@ -598,19 +581,54 @@
 let currentLang = 'hi';
 let isRecording = false;
 let recognition = null;
+let chatHistory = [];
 
-// Set initial time
-document.getElementById('botInitTime').textContent = new Date().toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'});
+document.getElementById('botInitTime').textContent =
+  new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
 
 function getTime() {
-  return new Date().toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'});
+  return new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
 }
 
-function setLang(lang, btn) {
-  currentLang = lang;
-  document.querySelectorAll('.lang-btn').forEach(b => b.classList.remove('active'));
-  btn.classList.add('active');
-  showToast(`Language changed!`, 'info');
+// Safe toast (works even if main.js did not load)
+function toast(msg, type) {
+  if (typeof showToast === 'function') showToast(msg, type || 'info');
+  else console.log('[toast]', msg);
+}
+
+// Browser speech-recognition language code
+function langCode() {
+  if (currentLang === 'mr') return 'mr-IN';
+  if (currentLang === 'en') return 'en-IN';
+  if (currentLang === 'pa') return 'pa-IN';
+  return 'hi-IN';
+}
+
+// Human-readable reason when the mic / speech service fails
+function speechErrorText(code) {
+  switch (code) {
+    case 'not-allowed':
+    case 'service-not-allowed':
+      return 'Mic permission band hai. Address bar me 🔒 icon → Microphone → Allow karo, phir dobara try karo.';
+    case 'network':
+      return 'Voice service se connect nahi ho paya. Internet check karo (Chrome ki awaaz pehchaan online chalti hai).';
+    case 'audio-capture':
+      return 'Mic nahi mila. Check karo ki mic laga hai aur Windows me chal raha hai.';
+    case 'no-speech':
+      return 'Awaaz sunai nahi di. Dobara bolo.';
+    case 'language-not-supported':
+      return 'Is language ke liye voice support nahi hai.';
+    default:
+      return 'Voice error: ' + code;
+  }
+}
+
+// fetch with a time limit, so the typing dots never hang forever
+function fetchWithTimeout(url, options, ms) {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), ms || 45000);
+  return fetch(url, Object.assign({}, options, { signal: ctrl.signal }))
+    .finally(() => clearTimeout(timer));
 }
 
 function sendQuick(text) {
@@ -618,11 +636,9 @@ function sendQuick(text) {
   sendMessage();
 }
 
-// ── Markdown (ChatGPT jaisa) — pehle HTML escape, phir safe formatting ──
-let chatHistory = [];
-
+// ── Markdown (safe: escape HTML first, then format) ──
 function escapeHtml(str) {
-  return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 }
 
 function inlineMd(t) {
@@ -666,7 +682,7 @@ function addMessage(text, isUser) {
   const container = document.getElementById('chatMessages');
   const time      = getTime();
   const div       = document.createElement('div');
-  div.className   = `msg ${isUser ? 'user' : ''}`;
+  div.className   = 'msg ' + (isUser ? 'user' : '');
 
   const bubbleHtml = isUser ? escapeHtml(text) : renderMarkdown(text);
 
@@ -678,12 +694,12 @@ function addMessage(text, isUser) {
       <div class="msg-time">${time}</div>
     </div>`;
 
-  // Speaker button sirf bot messages mein
+  // "Suno" (listen) button only on bot messages
   if (!isUser) {
     const btn = document.createElement('button');
     btn.textContent = '🔊 Suno';
     btn.style.cssText = 'background:none;border:1.5px solid #d8f3dc;border-radius:8px;padding:3px 8px;cursor:pointer;font-size:0.75rem;color:#2d6a4f;margin-top:4px;';
-    btn.addEventListener('click', () => speakText(btn, plainText(text)));
+    btn.addEventListener('click', () => speakText(btn, text));
     div.querySelector('.msg-actions').appendChild(btn);
   }
 
@@ -724,9 +740,10 @@ function clearChat() {
         <div class="msg-time">${getTime()}</div>
       </div>
     </div>`;
-  showToast('Chat cleared!', 'info');
+  toast('Chat cleared!', 'info');
 }
 
+// ── Send a typed (or spoken) message ──
 async function sendMessage() {
   const input = document.getElementById('chatInput');
   const text  = input.value.trim();
@@ -737,11 +754,11 @@ async function sendMessage() {
   showTyping();
 
   try {
-    const res  = await fetch('/api/chat', {
+    const res  = await fetchWithTimeout('/api/chat', {
       method:  'POST',
       headers: { 'Content-Type': 'application/json' },
       body:    JSON.stringify({ message: text, language: currentLang, history: chatHistory.slice(-8) })
-    });
+    }, 60000);
     const data = await res.json();
     removeTyping();
     addMessage(data.reply || 'Sorry, no response!', false);
@@ -749,237 +766,333 @@ async function sendMessage() {
       chatHistory.push({ role: 'user', text: text });
       chatHistory.push({ role: 'bot',  text: data.reply });
     }
-  } catch(e) {
+  } catch (e) {
     removeTyping();
-    addMessage('❌ Connection error! Please try again.', false);
+    addMessage(
+      e && e.name === 'AbortError'
+        ? '⏳ AI ko jawab dene me bahut der lag rahi hai. Dobara try karo.'
+        : '❌ Connection error! Please try again.',
+      false
+    );
   }
 }
 
-// Voice Input
+// ── 🎤 Mic button: speak once, message is SENT automatically ──
 function toggleVoice() {
-  if (!('webkitSpeechRecognition' in window || 'SpeechRecognition' in window)) {
-    showToast('Voice not supported in this browser!', 'error');
-    return;
-  }
-  if (isRecording) { recognition.stop(); return; }
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) { toast('Voice ke liye Chrome ya Edge use karo', 'error'); return; }
+  if (isRecording && recognition) { try { recognition.stop(); } catch (e) {} return; }
 
-  const SR    = window.SpeechRecognition || window.webkitSpeechRecognition;
   recognition = new SR();
-  recognition.lang = currentLang === 'hi' ? 'hi-IN' :
-                     currentLang === 'mr' ? 'mr-IN' :
-                     currentLang === 'pa' ? 'pa-IN' : 'en-IN';
+  recognition.lang           = langCode();
   recognition.continuous     = false;
   recognition.interimResults = false;
+  const btn = document.getElementById('voiceBtn');
 
   recognition.onstart = () => {
     isRecording = true;
-    const btn = document.getElementById('voiceBtn');
     btn.classList.add('active');
     btn.textContent = '🔴';
-    showToast('Listening... Speak now!', 'info');
+    toast('Sun raha hoon… boliye!', 'info');
   };
   recognition.onresult = e => {
-    document.getElementById('chatInput').value = e.results[0][0].transcript;
+    const said = (e.results[0][0].transcript || '').trim();
+    if (said) {
+      document.getElementById('chatInput').value = said;
+      sendMessage();               // auto-send
+    }
   };
+  recognition.onerror = ev => { toast(speechErrorText(ev.error), 'error'); };
   recognition.onend = () => {
     isRecording = false;
-    const btn = document.getElementById('voiceBtn');
     btn.classList.remove('active');
     btn.textContent = '🎤';
   };
-  recognition.start();
+  try { recognition.start(); } catch (e) { toast('Mic start nahi hua, dobara dabao', 'error'); }
 }
 
+// ════════════════ VOICE OUTPUT (one single path: server gTTS, browser voice as backup) ════════════════
+const voiceAudio  = new Audio();          // one reusable audio element (unlocked by the 📞 click)
+const SILENT_WAV  = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=';
+let speakToken    = 0;
 
+function unlockAudio() {
+  try { voiceAudio.src = SILENT_WAV; voiceAudio.play().catch(() => {}); } catch (e) {}
+}
 
+function stopSpeaking() {
+  speakToken++;
+  try { window.speechSynthesis.cancel(); } catch (e) {}
+  try { voiceAudio.pause(); } catch (e) {}
+}
 
+function pickLang(text) {
+  return /[\u0900-\u097F]/.test(text) ? (currentLang === 'mr' ? 'mr-IN' : 'hi-IN') : 'en-IN';
+}
 
-async function speakText(btn, text) {
+// Backup: browser voice (only when the server voice fails)
+function speakBrowser(clean, done) {
   try {
-    btn.textContent = '⏳...';
-    btn.disabled = true;
-    const cleanText = text.replace(/<[^>]*>/g, '').trim();
+    const u = new SpeechSynthesisUtterance(clean);
+    u.lang = pickLang(clean);
+    u.rate = 0.95;
+    u.onend   = () => { if (done) done(); };
+    u.onerror = () => { if (done) done(); };
+    window.speechSynthesis.speak(u);
+  } catch (e) { if (done) done(); }
+}
+
+// Speak a reply. done() is called when finished (or if it was cancelled / failed).
+async function speakReply(text, done) {
+  const clean = plainText(text)
+    .replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/gu, '')
+    .trim()
+    .slice(0, 700);
+  stopSpeaking();
+  const my = speakToken;
+  if (!clean) { if (done) done(); return; }
+
+  const lang = /[\u0900-\u097F]/.test(clean) ? (currentLang === 'mr' ? 'mr' : 'hi') : 'en';
+  try {
     const res = await fetch('/api/tts', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ text: cleanText, lang: 'hi' })
+      body: JSON.stringify({ text: clean, lang: lang })
     });
+    if (!res.ok) throw new Error('Awaaz server error ' + res.status);
     const blob = await res.blob();
-    const url  = URL.createObjectURL(blob);
-    const audio = new Audio(url);
-    btn.textContent = '🔊 Bol raha hai...';
-    audio.play();
-    audio.onended = () => {
-      btn.textContent = '🔊 Suno';
-      btn.disabled = false;
-    };
-  } catch(e) {
-    btn.textContent = '🔊 Suno';
-    btn.disabled = false;
+    if (my !== speakToken) { if (done) done(); return; }      // cancelled meanwhile
+    voiceAudio.onended = () => { if (done) done(); };
+    voiceAudio.onerror = () => { toast('Awaaz play nahi hui', 'error'); if (done) done(); };
+    voiceAudio.src = URL.createObjectURL(blob);
+    await voiceAudio.play();
+  } catch (e) {
+    console.error('speakReply:', e);
+    if (my !== speakToken) { if (done) done(); return; }
+    toast('Server awaaz nahi bana paya, browser voice try kar raha hoon', 'info');
+    speakBrowser(clean, done);
   }
 }
 
-
-
-
- let currentUtterance = null;
-let isSpeaking = false;
-
-async function speakText(btn, text) {
-  const cleanText = text.replace(/<[^>]*>/g, '').trim();
-
-  // Agar pehle se bol raha hai — pause karo
-  if (isSpeaking) {
-    window.speechSynthesis.pause();
-    isSpeaking = false;
-    btn.textContent = '▶️ Resume';
-    return;
-  }
-
-  // Agar paused hai — resume karo
-  if (window.speechSynthesis.paused) {
-    window.speechSynthesis.resume();
-    isSpeaking = true;
-    btn.textContent = '⏸️ Pause';
-    return;
-  }
-
-  // Naya start karo
-  window.speechSynthesis.cancel();
-  const utterance = new SpeechSynthesisUtterance(cleanText);
-  utterance.lang = 'hi-IN';
-  utterance.rate = 0.9;
-  currentUtterance = utterance;
-
-  btn.textContent = '⏸️ Pause';
-  isSpeaking = true;
-
-  utterance.onend = () => {
-    btn.textContent = '🔊 Suno';
-    isSpeaking = false;
+// Same as speakReply, but never gets stuck: after maxMs we move on anyway
+function speakWithWatchdog(text, done, maxMs) {
+  let finished = false;
+  let timer = null;
+  const finish = () => {
+    if (finished) return;
+    finished = true;
+    clearTimeout(timer);
+    if (done) done();
   };
-
-  window.speechSynthesis.speak(utterance);
+  timer = setTimeout(() => { stopSpeaking(); finish(); }, maxMs);
+  speakReply(text, finish);
 }
 
+// 🔊 Suno button under every bot message
+function speakText(btn, text) {
+  btn.disabled = true;
+  btn.textContent = '🔊 Bol raha hai...';
+  const reset = () => { btn.disabled = false; btn.textContent = '🔊 Suno'; };
+  speakWithWatchdog(text, reset, 90000);
+}
 
-
-
-
-
-// ================= VOICE CALL MODE (phone-call style) =================
+// ════════════════ 📞 VOICE CALL MODE ════════════════
 let inCall = false, callRec = null, silentTries = 0;
+let callStream = null, callAudioCtx = null, meterRaf = null;
+let dbgLines = [];
+
+function dbg(msg) {
+  console.log('[CALL]', msg);
+  dbgLines.push(new Date().toLocaleTimeString('en-IN') + '  ' + msg);
+  dbgLines = dbgLines.slice(-6);
+  const el = document.getElementById('callDebug');
+  if (el) el.textContent = dbgLines.join('\n');
+}
+
+// Live mic level bar: proves whether the browser can actually hear you
+function startMeter(stream) {
+  try {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    callAudioCtx = new AC();
+    const src = callAudioCtx.createMediaStreamSource(stream);
+    const an  = callAudioCtx.createAnalyser();
+    an.fftSize = 512;
+    src.connect(an);
+    const buf = new Uint8Array(an.fftSize);
+    const bar = document.getElementById('callMeter');
+    let peak = 0;
+    const tick = () => {
+      an.getByteTimeDomainData(buf);
+      let max = 0;
+      for (let i = 0; i < buf.length; i++) max = Math.max(max, Math.abs(buf[i] - 128));
+      peak = Math.max(peak, max);
+      bar.style.width = Math.min(100, Math.round(max / 64 * 100)) + '%';
+      meterRaf = requestAnimationFrame(tick);
+    };
+    tick();
+    const label = stream.getAudioTracks()[0] && stream.getAudioTracks()[0].label;
+    dbg('Mic device: ' + (label || 'unknown'));
+  } catch (e) { dbg('Meter error: ' + e.message); }
+}
+
+function stopMeter() {
+  if (meterRaf) cancelAnimationFrame(meterRaf);
+  meterRaf = null;
+  try { callAudioCtx && callAudioCtx.close(); } catch (e) {}
+  callAudioCtx = null;
+  try { callStream && callStream.getTracks().forEach(t => t.stop()); } catch (e) {}
+  callStream = null;
+  const bar = document.getElementById('callMeter');
+  if (bar) bar.style.width = '0%';
+}
 
 const GREETING = {
   hi: 'नमस्ते! मैं किसानमित्र हूँ। बोलिए, क्या पूछना है?',
   mr: 'नमस्कार! मी किसानमित्र आहे. बोला, काय विचारायचे आहे?',
   en: 'Hello! I am KisanMitra. Go ahead, what would you like to ask?'
 };
-function pickLang(text) {
-  return /[\u0900-\u097F]/.test(text) ? (currentLang === 'mr' ? 'mr-IN' : 'hi-IN') : 'en-IN';
-}
+
 function setCall(icon, status, text, pulse) {
   document.getElementById('callOrb').textContent = icon;
   document.getElementById('callOrb').classList.toggle('km-pulse', !!pulse);
   document.getElementById('callStatus').textContent = status;
   document.getElementById('callText').textContent = text || '';
 }
-let currentAudio = null;
 
-function stopSpeaking() {
-  try { window.speechSynthesis.cancel(); } catch (e) {}
-  if (currentAudio) { try { currentAudio.pause(); } catch (e) {} currentAudio = null; }
-}
-
-// Fallback: browser voice (only if server voice fails)
-function speakBrowser(clean, done) {
-  const u = new SpeechSynthesisUtterance(clean);
-  u.lang = pickLang(clean);
-  u.rate = 0.95;
-  u.onend = () => { if (done) done(); };
-  u.onerror = () => { if (done) done(); };
-  window.speechSynthesis.speak(u);
-}
-
-// Main voice: server gTTS (/api/tts) -> works on every laptop, Hindi / Marathi / English
-async function speakReply(text, done) {
-  const clean = plainText(text).replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/gu, '').trim().slice(0, 700);
-  stopSpeaking();
-  if (!clean) { if (done) done(); return; }
-  const lang = /[\u0900-\u097F]/.test(clean) ? (currentLang === 'mr' ? 'mr' : 'hi') : 'en';
-  try {
-    const res = await fetch('/api/tts', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ text: clean, lang })
-    });
-    if (!res.ok) throw new Error('tts failed');
-    const blob  = await res.blob();
-    const audio = new Audio(URL.createObjectURL(blob));
-    currentAudio = audio;
-    audio.onended = () => { if (done) done(); };
-    audio.onerror = () => { if (done) done(); };
-    await audio.play();
-  } catch (e) {
-    if (e && e.name === 'NotAllowedError') {
-      showToast('Jawab sunne ke liye screen par ek baar tap karo 👆', 'info');
-      document.addEventListener('click', () => speakReply(text, done), { once: true });
-      return;
-    }
-    speakBrowser(clean, done);
+function micHelp(err) {
+  const n = err && err.name;
+  if (n === 'NotAllowedError' || n === 'SecurityError') {
+    return 'Mic permission block hai. Address bar me 🔒 icon → Microphone → Allow karo, phir dobara 📞 dabao.';
   }
+  if (n === 'NotFoundError' || n === 'OverconstrainedError') {
+    return 'Mic mila nahi. Check karo ki mic laga hai aur Windows Sound settings me chal raha hai.';
+  }
+  return 'Mic start nahi ho paya. Page https:// ya localhost par hona chahiye, aur Chrome/Edge use karo.';
 }
-function startCall(firstText) {
+
+async function startCall(firstText) {
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-  if (!SR) { showToast('Voice call ke liye Chrome ya Edge use karo', 'error'); return; }
-  inCall = true; silentTries = 0;
+  if (!SR) { toast('Voice call ke liye Chrome ya Edge use karo', 'error'); return; }
+  if (inCall) return;
+
+  inCall = true;
+  silentTries = 0;
   document.getElementById('callOverlay').style.display = 'flex';
+  setCall('🎙️', 'Mic check ho raha hai…', '', false);
+  unlockAudio();                       // must happen inside the click so the browser allows sound later
+
+  // Ask for the mic first, so we get a clear message if it is blocked
+  try {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw new Error('no mediaDevices');
+    callStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    startMeter(callStream);
+  } catch (err) {
+    inCall = false;
+    setCall('⚠️', 'Mic nahi mil raha', micHelp(err), false);
+    return;
+  }
+  if (!inCall) return;                 // user already pressed End Call
+
   if (firstText) { callAsk(firstText); return; }
   const g = GREETING[currentLang] || GREETING.hi;
   setCall('🔊', 'KisanMitra bol raha hai…', g, true);
-  speakReply(g, listenCall);
+  speakWithWatchdog(g, listenCall, 15000);
 }
+
 function endCall() {
   inCall = false;
   stopSpeaking();
-  try { callRec && callRec.stop(); } catch (e) {}
+  try { callRec && callRec.abort(); } catch (e) {}
+  stopMeter();
   document.getElementById('callOverlay').style.display = 'none';
 }
+
 function listenCall() {
   if (!inCall) return;
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   callRec = new SR();
-  callRec.lang = currentLang === 'mr' ? 'mr-IN' : (currentLang === 'en' ? 'en-IN' : 'hi-IN');
-  callRec.continuous = false;
-  callRec.interimResults = false;
-  let got = false;
-  callRec.onstart  = () => setCall('🎙️', 'Boliye, main sun raha hoon…', '', true);
-  callRec.onresult = e => { got = true; silentTries = 0; callAsk(e.results[0][0].transcript); };
-  callRec.onerror  = ev => {
-    if (ev.error === 'not-allowed' || ev.error === 'service-not-allowed') {
-      endCall(); showToast('Mic permission Allow karo', 'error');
+  callRec.lang           = langCode();
+  callRec.continuous     = true;       // pause par band na ho
+  callRec.interimResults = true;       // show what is being heard, live
+
+  let finalText = '', lastHeard = '', got = false, fatal = false, silenceTimer = null;
+
+  // Send what we heard (only once)
+  const submit = (txt) => {
+    if (got) return;
+    txt = (txt || '').trim();
+    if (txt.length < 4) return;          // 1 chhota shabd = adhoori baat, wait karo
+    got = true;
+    silentTries = 0;
+    clearTimeout(silenceTimer);
+    try { callRec.stop(); } catch (err) {}
+    callAsk(txt);
+  };
+
+  callRec.onstart = () => { dbg('REC start (lang ' + callRec.lang + ')'); setCall('🎙️', 'Boliye, main sun raha hoon…', '', true); };
+  callRec.onaudiostart  = () => dbg('REC audio capture shuru');
+  callRec.onspeechstart = () => dbg('REC speech detect hui');
+
+  callRec.onresult = e => {
+    dbg('REC result: ' + e.results[e.results.length - 1][0].transcript);
+    let interim = '';
+    finalText = '';
+    for (let i = 0; i < e.results.length; i++) {
+      const r = e.results[i];
+      if (r.isFinal) finalText += r[0].transcript;
+      else           interim  += r[0].transcript;
+    }
+    const heard = (finalText + ' ' + interim).trim();   // poori baat (final + interim)
+    if (heard) {
+      lastHeard = heard;
+      document.getElementById('callText').textContent = '“' + heard + '”';
+    }
+    // Chrome sometimes never marks the sentence "final".
+    // If the words stop changing for 1.5 seconds, send them anyway.
+    clearTimeout(silenceTimer);
+    silenceTimer = setTimeout(() => submit(lastHeard), 2200);   // 2.2s chup = baat poori
+  };
+
+  callRec.onerror = ev => {
+    dbg('REC error: ' + ev.error);
+    if (ev.error === 'no-speech' || ev.error === 'aborted') return;   // onend will handle it
+    clearTimeout(silenceTimer);
+    fatal = true;
+    inCall = false;
+    setCall('⚠️', 'Voice problem', speechErrorText(ev.error), false);
+  };
+
+  callRec.onend = () => {
+    dbg('REC end (got=' + got + ', heard="' + lastHeard + '")');
+    clearTimeout(silenceTimer);
+    if (!inCall || got || fatal) return;
+    if (lastHeard.trim().length >= 4) { submit(lastHeard); return; }   // ended: send what we heard
+    silentTries++;
+    if (silentTries >= 5) {
+      inCall = false;
+      setCall('📵', 'Koi awaaz nahi aayi', 'Call band ho gayi. Dobara 📞 dabao.', false);
+    } else {
+      setTimeout(listenCall, 300);
     }
   };
-  callRec.onend = () => {
-    if (!inCall || got) return;
-    silentTries++;
-    if (silentTries >= 5) { endCall(); showToast('Koi awaaz nahi aayi, call band', 'info'); }
-    else setTimeout(listenCall, 300);
-  };
-  try { callRec.start(); } catch (e) {}
+
+  try { callRec.start(); } catch (e) { setTimeout(listenCall, 500); }
 }
+
 async function callAsk(text) {
   if (!inCall) return;
   setCall('🤔', 'Soch raha hoon…', '“' + text + '”', false);
+  dbg('API chat bhej raha hoon: ' + text.slice(0, 40));
   addMessage(text, true);
   try {
-    const res = await fetch('/api/chat', {
+    const res = await fetchWithTimeout('/api/chat', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ message: text, language: currentLang, voice: true, history: chatHistory.slice(-8) })
-    });
+    }, 45000);
     const data  = await res.json();
     const reply = data.reply || 'Maaf kijiye, jawab nahi mila.';
+    dbg('API jawab aaya (status=' + data.status + ')');
     addMessage(reply, false);
     if (data.status === 'ok' && data.reply) {
       chatHistory.push({ role: 'user', text: text });
@@ -987,10 +1100,13 @@ async function callAsk(text) {
     }
     if (!inCall) return;
     setCall('🔊', 'KisanMitra bol raha hai…', plainText(reply), true);
-    speakReply(reply, () => { if (inCall) listenCall(); });
+    speakWithWatchdog(reply, () => { if (inCall) listenCall(); }, Math.min(90000, 10000 + reply.length * 110));
   } catch (e) {
-    setCall('⚠️', 'Connection error', 'Dobara koshish ho rahi hai…', false);
-    setTimeout(() => { if (inCall) listenCall(); }, 1500);
+    const msg = (e && e.name === 'AbortError')
+      ? 'AI ko jawab dene me der lag rahi hai. Dobara boliye.'
+      : 'Connection error. Dobara boliye.';
+    setCall('⚠️', 'Dikkat aayi', msg, false);
+    setTimeout(() => { if (inCall) listenCall(); }, 1800);
   }
 }
 
