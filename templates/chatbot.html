@@ -884,20 +884,50 @@ function setCall(icon, status, text, pulse) {
   document.getElementById('callStatus').textContent = status;
   document.getElementById('callText').textContent = text || '';
 }
-function speakReply(text, done) {
-  const clean = plainText(text).replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/gu, '').trim();
-  window.speechSynthesis.cancel();
+let currentAudio = null;
+
+function stopSpeaking() {
+  try { window.speechSynthesis.cancel(); } catch (e) {}
+  if (currentAudio) { try { currentAudio.pause(); } catch (e) {} currentAudio = null; }
+}
+
+// Fallback: browser voice (only if server voice fails)
+function speakBrowser(clean, done) {
   const u = new SpeechSynthesisUtterance(clean);
   u.lang = pickLang(clean);
   u.rate = 0.95;
   u.onend = () => { if (done) done(); };
-  u.onerror = ev => {
-    if (ev.error === 'not-allowed') {
+  u.onerror = () => { if (done) done(); };
+  window.speechSynthesis.speak(u);
+}
+
+// Main voice: server gTTS (/api/tts) -> works on every laptop, Hindi / Marathi / English
+async function speakReply(text, done) {
+  const clean = plainText(text).replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/gu, '').trim().slice(0, 700);
+  stopSpeaking();
+  if (!clean) { if (done) done(); return; }
+  const lang = /[\u0900-\u097F]/.test(clean) ? (currentLang === 'mr' ? 'mr' : 'hi') : 'en';
+  try {
+    const res = await fetch('/api/tts', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ text: clean, lang })
+    });
+    if (!res.ok) throw new Error('tts failed');
+    const blob  = await res.blob();
+    const audio = new Audio(URL.createObjectURL(blob));
+    currentAudio = audio;
+    audio.onended = () => { if (done) done(); };
+    audio.onerror = () => { if (done) done(); };
+    await audio.play();
+  } catch (e) {
+    if (e && e.name === 'NotAllowedError') {
       showToast('Jawab sunne ke liye screen par ek baar tap karo 👆', 'info');
       document.addEventListener('click', () => speakReply(text, done), { once: true });
-    } else if (done) { done(); }
-  };
-  window.speechSynthesis.speak(u);
+      return;
+    }
+    speakBrowser(clean, done);
+  }
 }
 function startCall(firstText) {
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -911,7 +941,7 @@ function startCall(firstText) {
 }
 function endCall() {
   inCall = false;
-  window.speechSynthesis.cancel();
+  stopSpeaking();
   try { callRec && callRec.stop(); } catch (e) {}
   document.getElementById('callOverlay').style.display = 'none';
 }
