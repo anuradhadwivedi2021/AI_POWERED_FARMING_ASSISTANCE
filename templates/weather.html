@@ -433,7 +433,7 @@
           <div class="advice-header-icon">🌾</div>
           <div>
             <div class="advice-header-title">Today's Farming Advice</div>
-            <div class="advice-header-sub">AI-powered tips based on current weather</div>
+            <div class="advice-header-sub">Rule-based tips from current weather and forecast</div>
           </div>
         </div>
         <div class="advice-body" id="farmingAdvice"></div>
@@ -465,7 +465,8 @@
   <!-- Error -->
   <div id="weatherError" style="display:none;margin-top:1rem;">
     <div class="error-card">
-      ❌ City not found! Please check the spelling — try: Pune, Mumbai, Delhi, Bangalore
+      <span>❌</span>
+      <span id="errorMsg">City not found! Please check the spelling — try: Pune, Mumbai, Delhi, Bangalore</span>
     </div>
   </div>
 
@@ -518,9 +519,18 @@ function getFarmingAdvice(weather, temp, humidity) {
   return advice;
 }
 
+// Show a clear, specific error instead of always saying "City not found"
+function showWeatherError(msg) {
+  document.getElementById('errorMsg').textContent = msg;
+  document.getElementById('loading').style.display      = 'none';
+  document.getElementById('weatherError').style.display = 'block';
+  document.getElementById('emptyState').style.display   = 'block';
+}
+
 async function getWeather() {
-  const city = document.getElementById('cityInput').value.trim();
-  if (!city) return;
+  const cityRaw = document.getElementById('cityInput').value.trim();
+  if (!cityRaw) return;
+  const city = encodeURIComponent(cityRaw);
 
   document.getElementById('loading').style.display       = 'block';
   document.getElementById('emptyState').style.display    = 'none';
@@ -528,10 +538,21 @@ async function getWeather() {
   document.getElementById('weatherError').style.display  = 'none';
 
   try {
-    const res  = await fetch(
+    const res = await fetch(
       `https://api.openweathermap.org/data/2.5/weather?q=${city}&appid=${WEATHER_KEY}&units=metric`
     );
-    if (!res.ok) throw new Error('Not found');
+    if (res.status === 404) {
+      showWeatherError('City not found! Please check the spelling — try: Pune, Mumbai, Delhi, Bangalore');
+      return;
+    }
+    if (res.status === 401) {
+      showWeatherError('Weather service key problem (invalid or not yet activated). Please try again later.');
+      return;
+    }
+    if (!res.ok) {
+      showWeatherError('Weather service is not responding right now. Please try again in a minute.');
+      return;
+    }
     const data = await res.json();
 
     const main     = data.weather[0].main;
@@ -549,7 +570,8 @@ async function getWeather() {
     document.getElementById('feelsLike').textContent    = `Feels like ${Math.round(data.main.feels_like)}°C`;
     document.getElementById('humidity').textContent     = humidity + '%';
     document.getElementById('windSpeed').textContent    = Math.round(data.wind.speed * 3.6) + ' km/h';
-    document.getElementById('visibility').textContent   = (data.visibility / 1000).toFixed(1) + ' km';
+    document.getElementById('visibility').textContent   =
+      (typeof data.visibility === 'number') ? (data.visibility / 1000).toFixed(1) + ' km' : 'n/a';
     document.getElementById('pressure').textContent     = data.main.pressure + ' hPa';
 
     // Farming advice
@@ -562,9 +584,13 @@ async function getWeather() {
         </div>`).join('');
 
     // 5-day forecast
-    const fRes   = await fetch(
+    const fRes = await fetch(
       `https://api.openweathermap.org/data/2.5/forecast?q=${city}&appid=${WEATHER_KEY}&units=metric&cnt=40`
     );
+    if (!fRes.ok) {
+      showWeatherError('Forecast data could not be loaded. Please try again in a minute.');
+      return;
+    }
     const fData  = await fRes.json();
     const dailyMap = {};
     const popMap = {};
@@ -574,12 +600,13 @@ async function getWeather() {
       popMap[date] = Math.max(popMap[date] || 0, item.pop || 0);
     });
 
-    // Rain chance for next 48 hours (16 slots x 3h) -> advice with uncertainty
+    // Peak rain chance in any single 3-hour window over the next 48 hours (16 slots x 3h).
+    // Labelled as "peak" on purpose: it is NOT the chance of any rain during the whole 48 hours.
     const pct48 = Math.round(Math.max(...fData.list.slice(0, 16).map(i => i.pop || 0)) * 100);
     let rainAdvice;
-    if (pct48 >= 60)      rainAdvice = `Next 48 hrs: ${pct48}% chance of rain. Avoid spraying and fertiliser; hold irrigation.`;
-    else if (pct48 >= 30) rainAdvice = `Next 48 hrs: ${pct48}% chance of rain, uncertain. Check the sky before spraying.`;
-    else                  rainAdvice = `Next 48 hrs: only ${pct48}% chance of rain. Planned irrigation can go ahead.`;
+    if (pct48 >= 60)      rainAdvice = `Next 48 hrs: peak rain chance is ${pct48}% (highest in any 3-hour window). Avoid spraying and fertiliser; hold irrigation.`;
+    else if (pct48 >= 30) rainAdvice = `Next 48 hrs: peak rain chance is ${pct48}% (highest in any 3-hour window), uncertain. Check the sky before spraying.`;
+    else                  rainAdvice = `Next 48 hrs: peak rain chance is only ${pct48}% (highest in any 3-hour window). Planned irrigation can go ahead.`;
     document.getElementById('farmingAdvice').insertAdjacentHTML('afterbegin',
       `<div class="advice-item"><div class="advice-dot"></div><span>🌧️ <b>${rainAdvice}</b></span></div>`);
 
@@ -587,7 +614,7 @@ async function getWeather() {
     const fetchedAt = new Date().toLocaleString('en-IN', {day:'numeric', month:'short', hour:'2-digit', minute:'2-digit'});
     document.getElementById('dataSource').innerHTML =
       `📡 <b>Source:</b> OpenWeather (current weather + 3-hour forecast) &nbsp;|&nbsp; <b>Updated:</b> ${fetchedAt}<br>` +
-      `⚠️ <b>Uncertainty:</b> A ${pct48}% rain chance is a probability, not a promise. Days 4-5 are less reliable. Re-check before spraying or irrigating.<br>` +
+      `⚠️ <b>Uncertainty:</b> A ${pct48}% peak rain chance is a probability for one 3-hour window, not a promise. Days 4-5 are less reliable. Re-check before spraying or irrigating.<br>` +
       `<i>General guidance only. Confirm serious decisions with a local agri expert / KVK.</i>`;
 
     const forecastDays = Object.values(dailyMap).slice(0, 5);
@@ -601,7 +628,7 @@ async function getWeather() {
           <div class="forecast-icon">${icon}</div>
           <div class="forecast-temp">${t}°C</div>
           <div class="forecast-desc">${day.weather[0].description}</div>
-          <div class="forecast-desc">🌧️ ${Math.round((popMap[day.dt_txt.split(' ')[0]] || 0) * 100)}% rain</div>
+          <div class="forecast-desc">🌧️ peak ${Math.round((popMap[day.dt_txt.split(' ')[0]] || 0) * 100)}%</div>
         </div>`;
     }).join('');
 
@@ -624,9 +651,7 @@ async function getWeather() {
     }
 
   } catch(e) {
-    document.getElementById('loading').style.display      = 'none';
-    document.getElementById('weatherError').style.display = 'block';
-    document.getElementById('emptyState').style.display   = 'block';
+    showWeatherError('Could not load weather. Please check your internet connection and try again.');
   }
 }
 
@@ -697,14 +722,10 @@ window.onload = () => {
 };
 
 
-
-
-
-
 async function sendWeatherSMS() {
   const btn = document.getElementById('smsBtn');
   const city = document.getElementById('cityInput').value.trim();
-  
+
   if (!city) {
     showToast('Pehle city search karo!', 'error');
     return;
@@ -739,35 +760,5 @@ async function sendWeatherSMS() {
     btn.disabled = false;
   }
 }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 </script>
 {% endblock %}
