@@ -199,19 +199,27 @@
       .sidebar { display:none; }
       .main-content { padding:1rem; }
     }
+
+    /* Google Translate: apna banner/widget chhupao, sirf translation chalne do */
+    body { top: 0 !important; }
+    body > .skiptranslate, .goog-te-banner-frame, .goog-te-gadget,
+    #goog-gt-tt, .goog-te-balloon-frame { display: none !important; }
+    .goog-text-highlight { background: none !important; box-shadow: none !important; }
   </style>
 </head>
 <body>
+
+<div id="google_translate_element" style="display:none"></div>
 
 <!-- NAVBAR -->
 <nav class="navbar">
   <a href="{{ url_for('index') }}" class="navbar-brand">
     <div class="brand-icon">🌾</div>
-    <span><span class="brand-crop">Crop</span><span class="brand-sense">Sense</span> AI</span>
+    <span class="notranslate" translate="no"><span class="brand-crop">Crop</span><span class="brand-sense">Sense</span> AI</span>
   </a>
   <div class="navbar-menu">
     <div class="lang-switcher" style="position:relative; margin-right:10px;">
-      <select onchange="window.location.href=this.options[this.selectedIndex].dataset.url"
+      <select class="notranslate" translate="no" onchange="window.location.href=this.options[this.selectedIndex].dataset.url"
               style="background:rgba(255,255,255,0.1); color:white; border:1px solid rgba(255,255,255,0.2);
                      border-radius:8px; padding:6px 10px; font-size:0.8rem; font-weight:600; cursor:pointer;">
         {% for code, label in available_languages %}
@@ -221,7 +229,7 @@
       </select>
     </div>
     {% if current_user.is_authenticated %}
-      <div class="nav-user">
+      <div class="nav-user notranslate" translate="no">
         <div class="nav-user-dot"></div>
         {{ current_user.name }}
       </div>
@@ -277,11 +285,6 @@
        class="sidebar-item {% if request.endpoint=='weather' %}active{% endif %}">
       <span class="icon">🌤️</span> Weather
     </a>
-    <a href="{{ url_for('crop') }}"
-       class="sidebar-item {% if request.endpoint=='crop' %}active{% endif %}">
-      <span class="icon">🌱</span> Crop Guide
-    </a>
-    ...
     <a href="{{ url_for('crop') }}"
        class="sidebar-item {% if request.endpoint=='crop' %}active{% endif %}">
       <span class="icon">🌱</span> Crop Guide
@@ -342,6 +345,28 @@
 <main>{% block content_noauth %}{% endblock %}</main>
 {% endif %}
 
+<script>
+/* Poore page ka Hindi / Marathi translation (Google Translate, page ke andar hi) */
+(function () {
+  var lang = "{{ current_lang }}";
+  function setCookie(value) {
+    var expire = value ? "" : ";expires=Thu, 01 Jan 1970 00:00:00 GMT";
+    document.cookie = "googtrans=" + (value || "") + ";path=/" + expire;
+    document.cookie = "googtrans=" + (value || "") + ";path=/;domain=" + location.hostname + expire;
+  }
+  if (lang === "en") { setCookie(null); return; }
+  setCookie("/en/" + lang);
+  window.googleTranslateElementInit = function () {
+    new google.translate.TranslateElement(
+      { pageLanguage: "en", includedLanguages: "hi,mr,en", autoDisplay: false },
+      "google_translate_element"
+    );
+  };
+  var s = document.createElement("script");
+  s.src = "https://translate.google.com/translate_a/element.js?cb=googleTranslateElementInit";
+  document.head.appendChild(s);
+})();
+</script>
 <script src="{{ url_for('static', filename='js/main.js') }}"></script>
 {% block extra_js %}{% endblock %}
 </body>
