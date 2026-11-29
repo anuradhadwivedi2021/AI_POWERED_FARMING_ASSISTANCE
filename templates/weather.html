@@ -778,16 +778,16 @@ async function getWeather() {
 }
 
 // ---- Listen (voice output via /api/tts, same as chatbot) ----
-let currentAudio = null;
+let wxAudio = null;
 function stopAudio() {
-  if (currentAudio) { currentAudio.pause(); currentAudio = null; }
+  if (wxAudio) { wxAudio.pause(); wxAudio = null; }
   const b = document.getElementById('btnListen');
   if (b) b.textContent = T('listen');
 }
 async function listenAdvisory() {
   if (!window.lastAdvisory) { alert(T('searchFirst')); return; }
   const btn = document.getElementById('btnListen');
-  if (currentAudio) { stopAudio(); return; }
+  if (wxAudio) { stopAudio(); return; }
   btn.textContent = '⏳';
   try {
     const res = await fetch('/api/tts', {
@@ -798,12 +798,12 @@ async function listenAdvisory() {
     if (!res.ok) throw new Error('tts failed');
     const blob  = await res.blob();
     const audio = new Audio(URL.createObjectURL(blob));
-    currentAudio = audio;
+    wxAudio = audio;
     btn.textContent = T('stop');
-    audio.onended = () => { currentAudio = null; btn.textContent = T('listen'); };
+    audio.onended = () => { wxAudio = null; btn.textContent = T('listen'); };
     await audio.play();
   } catch (e) {
-    currentAudio = null;
+    wxAudio = null;
     btn.textContent = T('listen');
     alert(T('ttsFail'));
   }
