@@ -10,6 +10,7 @@ import base64
 import pickle
 import io
 from datetime import datetime
+import requests
 import pandas as pd
 import google.generativeai as genai
 
@@ -203,19 +204,61 @@ def profile():
 @app.route('/weather')
 @login_required
 def weather():
-    weather_key = os.environ.get('WEATHER_API_KEY', '')
-    return render_template('weather.html',
-                           user=current_user,
-                           weather_key=weather_key)
+    # API key ab server pe rehti hai (/api/weather aur /api/forecast se), page mein nahi bheji jaati
+    return render_template('weather.html', user=current_user)
 
                            # ─── SMART FIELD MODE ───────────────────────────────
 @app.route('/smart-field')
 @login_required
 def smart_field():
-    weather_key = os.environ.get('WEATHER_API_KEY', '')
-    return render_template('smart_field.html',
-                           user=current_user,
-                           weather_key=weather_key)
+    return render_template('smart_field.html', user=current_user)
+
+
+# ─── WEATHER PROXY (API key server pe hi rehti hai) ──
+def _owm_proxy(kind):
+    key = os.environ.get('WEATHER_API_KEY', '')
+    if not key:
+        return jsonify({'error': 'Weather key not configured'}), 500
+
+    params = {'appid': key, 'units': 'metric'}
+    q   = request.args.get('q', '').strip()
+    lat = request.args.get('lat')
+    lon = request.args.get('lon')
+    if q:
+        params['q'] = q[:80]
+    elif lat and lon:
+        try:
+            params['lat'] = float(lat)
+            params['lon'] = float(lon)
+        except ValueError:
+            return jsonify({'error': 'Bad coordinates'}), 400
+    else:
+        return jsonify({'error': 'City or coordinates required'}), 400
+
+    lang = request.args.get('lang', 'en')
+    if lang in ('hi', 'mr'):
+        params['lang'] = lang      # OpenWeather description Hindi/Marathi mein
+    if kind == 'forecast':
+        params['cnt'] = 40
+
+    try:
+        r = requests.get(f'https://api.openweathermap.org/data/2.5/{kind}',
+                         params=params, timeout=10)
+        return Response(r.content, status=r.status_code, mimetype='application/json')
+    except requests.RequestException:
+        return jsonify({'error': 'Weather service unreachable'}), 502
+
+
+@app.route('/api/weather')
+@login_required
+def api_weather():
+    return _owm_proxy('weather')
+
+
+@app.route('/api/forecast')
+@login_required
+def api_forecast():
+    return _owm_proxy('forecast')
 
 # ─── CROP ───────────────────────────────────────────
 @app.route('/crop', methods=['GET', 'POST'])
@@ -497,7 +540,6 @@ Set see_expert to true if confidence is not high OR severity is high."""
 def send_weather_alert():
     try:
         from twilio.rest import Client
-        import requests
 
         data     = request.get_json()
         city     = data.get('city', current_user.location or 'Pune')

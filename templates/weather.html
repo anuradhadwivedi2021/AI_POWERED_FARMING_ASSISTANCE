@@ -432,15 +432,22 @@
         <div class="advice-header">
           <div class="advice-header-icon">🌾</div>
           <div>
-            <div class="advice-header-title">Today's Farming Advice</div>
-            <div class="advice-header-sub">Rule-based tips from current weather and forecast</div>
+            <div class="advice-header-title" id="advTitle">Today's Farming Advice</div>
+            <div class="advice-header-sub" id="advSub">Rule-based tips from current weather and forecast</div>
           </div>
         </div>
         <div class="advice-body" id="farmingAdvice"></div>
         <div id="dataSource" style="margin:12px 16px 4px;padding:10px 12px;border-radius:10px;background:#fff8e1;color:#5d4a00;font-size:.78rem;line-height:1.55;"></div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 16px 4px;">
-          <button type="button" onclick="saveAdvisory()" style="display:inline-block;padding:8px 14px;border:0;border-radius:10px;font-weight:700;font-size:.82rem;cursor:pointer;background:#1b4332;color:#fff;">💾 Save advisory</button>
-          <button type="button" onclick="shareAdvisory()" style="display:inline-block;padding:8px 14px;border:0;border-radius:10px;font-weight:700;font-size:.82rem;cursor:pointer;background:#25d366;color:#fff;">📤 Share (WhatsApp)</button>
+          <button type="button" id="btnSave" onclick="saveAdvisory()" style="display:inline-block;padding:8px 14px;border:0;border-radius:10px;font-weight:700;font-size:.82rem;cursor:pointer;background:#1b4332;color:#fff;">💾 Save advisory</button>
+          <button type="button" id="btnShare" onclick="shareAdvisory()" style="display:inline-block;padding:8px 14px;border:0;border-radius:10px;font-weight:700;font-size:.82rem;cursor:pointer;background:#25d366;color:#fff;">📤 Share (WhatsApp)</button>
+          <button type="button" id="btnListen" onclick="listenAdvisory()" style="display:inline-block;padding:8px 14px;border:0;border-radius:10px;font-weight:700;font-size:.82rem;cursor:pointer;background:#2d6a4f;color:#fff;">🔊 Listen</button>
+        </div>
+        <div id="understoodBox" style="margin:8px 16px 4px;padding:10px 12px;border-radius:10px;background:#f0faf4;font-size:.82rem;color:#1b4332;">
+          <div id="uQ" style="font-weight:700;margin-bottom:6px;">Did you understand this advice?</div>
+          <button type="button" id="uYes" onclick="markUnderstood(true)" style="padding:6px 14px;border:0;border-radius:8px;background:#b7e4c7;font-weight:700;cursor:pointer;margin-right:6px;">👍 Yes</button>
+          <button type="button" id="uNo" onclick="markUnderstood(false)" style="padding:6px 14px;border:0;border-radius:8px;background:#e9ecef;font-weight:700;cursor:pointer;">👎 No</button>
+          <div id="uMsg" style="margin-top:6px;color:#52796f;"></div>
         </div>
         <div id="savedList" style="margin:8px 16px 14px;"></div>
       </div>
@@ -450,8 +457,8 @@
         <div class="forecast-header">
           <div class="forecast-header-icon">📅</div>
           <div>
-            <div class="forecast-header-title">5-Day Forecast</div>
-            <div style="font-size:0.72rem;color:#52796f;">Plan your farming week ahead</div>
+            <div class="forecast-header-title" id="fcTitle">5-Day Forecast</div>
+            <div id="fcSub" style="font-size:0.72rem;color:#52796f;">Plan your farming week ahead</div>
           </div>
         </div>
         <div class="forecast-body">
@@ -475,51 +482,158 @@
 
 {% block extra_js %}
 <script>
-const WEATHER_KEY = "{{ weather_key }}";
+const LANG   = "{{ current_lang }}";
+const LOCALE = ({hi:'hi-IN', mr:'mr-IN', en:'en-IN'})[LANG] || 'en-IN';
+
+/* ── 3-language text (hi / mr / en) ── */
+const I18N = {
+  en: {
+    rain1:'No irrigation needed today — rain will take care of it',
+    rain2:'Avoid pesticide spraying — rain will wash it away',
+    rain3:'Good day for transplanting seedlings',
+    storm1:'Stay out of the fields today — thunderstorm alert',
+    storm2:'Secure your crops and farm equipment',
+    storm3:'Check drainage channels to avoid waterlogging',
+    heat1:'High heat alert — irrigate early morning or evening',
+    heat2:'Protect young plants from direct afternoon sun',
+    heat3:'Increase watering frequency today',
+    clear1:'Perfect weather for all outdoor farm activities',
+    clear2:'Great day for fertilizer application',
+    clear3:'Ideal conditions for harvesting and pruning',
+    cloud1:'Moderate irrigation recommended today',
+    cloud2:'Good day for pesticide and fungicide spraying',
+    cloud3:'Overcast sky reduces evaporation — efficient watering day',
+    other1:'Monitor your crops regularly today',
+    other2:'Normal farming activities can continue',
+    humid:'High humidity — watch for fungal diseases, apply fungicide',
+    frost:'Frost risk — cover sensitive plants overnight',
+    rainHi:'Next 48 hrs: peak rain chance is {n}% (highest in any 3-hour window). Avoid spraying and fertiliser; hold irrigation.',
+    rainMid:'Next 48 hrs: peak rain chance is {n}% (highest in any 3-hour window), uncertain. Check the sky before spraying.',
+    rainLo:'Next 48 hrs: peak rain chance is only {n}% (highest in any 3-hour window). Planned irrigation can go ahead.',
+    src:'📡 <b>Source:</b> OpenWeather (current weather + 3-hour forecast) &nbsp;|&nbsp; <b>Updated:</b> {time}',
+    unc:'⚠️ <b>Uncertainty:</b> A {n}% peak rain chance is a probability for one 3-hour window, not a promise. Days 4-5 are less reliable. Re-check before spraying or irrigating.',
+    gen:'General guidance only. Confirm serious decisions with a local agri expert / KVK.',
+    shareHead:'🌾 KisanMitra advisory for {city} ({time})',
+    shareNow:'{temp}°C, {desc}, humidity {h}%',
+    shareFoot:'⚠️ Forecast is a probability, not a promise. Source: OpenWeather. Confirm serious decisions with a local agri expert.',
+    spokenNow:'{city}: {temp} degrees Celsius, {desc}, humidity {h} percent.',
+    feels:'Feels like {t}°C', today:'Today', peak:'peak',
+    save:'💾 Save advisory', share:'📤 Share (WhatsApp)', listen:'🔊 Listen', stop:'⏹ Stop',
+    uQ:'Did you understand this advice?', uYes:'👍 Yes', uNo:'👎 No',
+    thanks:'Thank you!', uCount:'Understood: {y} of {t} advisories',
+    searchFirst:'Search a city first', ttsFail:'Could not play audio. Please try again.',
+    advTitle:"Today's Farming Advice", advSub:'Rule-based tips from current weather and forecast',
+    fcTitle:'5-Day Forecast', fcSub:'Plan your farming week ahead'
+  },
+  hi: {
+    rain1:'आज सिंचाई की ज़रूरत नहीं — बारिश से काम हो जाएगा',
+    rain2:'कीटनाशक का छिड़काव न करें — बारिश उसे धो देगी',
+    rain3:'पौध रोपाई के लिए अच्छा दिन',
+    storm1:'आज खेत में न जाएँ — आँधी-तूफ़ान की चेतावनी',
+    storm2:'फसल और खेती के औज़ार सुरक्षित रखें',
+    storm3:'पानी भरने से बचाने के लिए नालियों की जाँच करें',
+    heat1:'बहुत गर्मी — सुबह जल्दी या शाम को सिंचाई करें',
+    heat2:'छोटे पौधों को दोपहर की तेज़ धूप से बचाएँ',
+    heat3:'आज पानी देने की संख्या बढ़ाएँ',
+    clear1:'खेत के सभी बाहरी कामों के लिए मौसम अच्छा है',
+    clear2:'खाद डालने के लिए अच्छा दिन',
+    clear3:'कटाई और छँटाई के लिए अनुकूल मौसम',
+    cloud1:'आज मध्यम सिंचाई करें',
+    cloud2:'कीटनाशक / फफूँदनाशक छिड़काव के लिए ठीक दिन',
+    cloud3:'बादलों से वाष्पीकरण कम होता है — सिंचाई के लिए अच्छा दिन',
+    other1:'आज फसलों पर नज़र रखें',
+    other2:'सामान्य खेती के काम जारी रख सकते हैं',
+    humid:'नमी ज़्यादा है — फफूँद रोगों पर नज़र रखें, ज़रूरत हो तो फफूँदनाशक लगाएँ',
+    frost:'पाले का खतरा — रात में नाज़ुक पौधों को ढकें',
+    rainHi:'अगले 48 घंटे: बारिश की अधिकतम संभावना {n}% है (किसी एक 3 घंटे की अवधि में सबसे ज़्यादा)। छिड़काव और खाद से बचें; सिंचाई रोकें।',
+    rainMid:'अगले 48 घंटे: बारिश की अधिकतम संभावना {n}% है (किसी एक 3 घंटे की अवधि में सबसे ज़्यादा), अनिश्चित। छिड़काव से पहले आसमान देख लें।',
+    rainLo:'अगले 48 घंटे: बारिश की अधिकतम संभावना सिर्फ़ {n}% है (किसी एक 3 घंटे की अवधि में सबसे ज़्यादा)। तय सिंचाई की जा सकती है।',
+    src:'📡 <b>स्रोत:</b> OpenWeather (मौजूदा मौसम + 3-घंटे का पूर्वानुमान) &nbsp;|&nbsp; <b>अपडेट:</b> {time}',
+    unc:'⚠️ <b>अनिश्चितता:</b> {n}% अधिकतम बारिश की संभावना एक 3 घंटे की अवधि की संभावना है, पक्का वादा नहीं। 4-5 दिन के अनुमान कम भरोसेमंद हैं। छिड़काव या सिंचाई से पहले दोबारा देख लें।',
+    gen:'यह सिर्फ़ सामान्य सलाह है। बड़े फ़ैसले से पहले स्थानीय कृषि विशेषज्ञ / KVK से पूछ लें।',
+    shareHead:'🌾 किसानमित्र सलाह — {city} ({time})',
+    shareNow:'{temp}°C, {desc}, नमी {h}%',
+    shareFoot:'⚠️ पूर्वानुमान एक संभावना है, पक्का वादा नहीं। स्रोत: OpenWeather। बड़े फ़ैसले से पहले कृषि विशेषज्ञ से पूछें।',
+    spokenNow:'{city}: तापमान {temp} डिग्री सेल्सियस, {desc}, नमी {h} प्रतिशत।',
+    feels:'महसूस होता है {t}°C', today:'आज', peak:'अधिकतम',
+    save:'💾 सलाह सहेजें', share:'📤 शेयर (WhatsApp)', listen:'🔊 सुनें', stop:'⏹ रोकें',
+    uQ:'क्या आपको यह सलाह समझ आई?', uYes:'👍 हाँ', uNo:'👎 नहीं',
+    thanks:'धन्यवाद!', uCount:'आपने समझा: {t} में से {y} सलाह',
+    searchFirst:'पहले शहर खोजें', ttsFail:'आवाज़ नहीं चल पाई। दोबारा कोशिश करें।',
+    advTitle:'आज की खेती सलाह', advSub:'मौजूदा मौसम और पूर्वानुमान पर आधारित सुझाव',
+    fcTitle:'5 दिन का पूर्वानुमान', fcSub:'अपने खेती के हफ़्ते की योजना बनाएँ'
+  },
+  mr: {
+    rain1:'आज सिंचनाची गरज नाही — पाऊस काम करेल',
+    rain2:'कीटकनाशक फवारणी टाळा — पाऊस ते धुऊन टाकेल',
+    rain3:'रोपे लावण्यासाठी चांगला दिवस',
+    storm1:'आज शेतात जाऊ नका — वादळाचा इशारा',
+    storm2:'पिके आणि शेतीची अवजारे सुरक्षित ठेवा',
+    storm3:'पाणी साचू नये म्हणून निचऱ्याचे चर तपासा',
+    heat1:'खूप उष्णता — सकाळी लवकर किंवा संध्याकाळी पाणी द्या',
+    heat2:'लहान रोपांना दुपारच्या कडक उन्हापासून वाचवा',
+    heat3:'आज पाणी देण्याची वारंवारता वाढवा',
+    clear1:'शेतातील सर्व बाहेरच्या कामांसाठी हवामान उत्तम',
+    clear2:'खत देण्यासाठी चांगला दिवस',
+    clear3:'काढणी आणि छाटणीसाठी अनुकूल हवामान',
+    cloud1:'आज मध्यम सिंचन करा',
+    cloud2:'कीटकनाशक / बुरशीनाशक फवारणीसाठी योग्य दिवस',
+    cloud3:'ढगाळ हवामानामुळे बाष्पीभवन कमी — पाणी देण्यासाठी चांगला दिवस',
+    other1:'आज पिकांवर लक्ष ठेवा',
+    other2:'नेहमीची शेतीची कामे सुरू ठेवू शकता',
+    humid:'आर्द्रता जास्त — बुरशीजन्य रोगांवर लक्ष ठेवा, गरज असल्यास बुरशीनाशक वापरा',
+    frost:'दंवाचा धोका — रात्री नाजूक रोपे झाकून ठेवा',
+    rainHi:'पुढील 48 तास: पावसाची कमाल शक्यता {n}% आहे (कोणत्याही एका 3 तासांच्या कालावधीत सर्वाधिक). फवारणी आणि खत टाळा; सिंचन थांबवा.',
+    rainMid:'पुढील 48 तास: पावसाची कमाल शक्यता {n}% आहे (एका 3 तासांच्या कालावधीत सर्वाधिक), अनिश्चित. फवारणीपूर्वी आकाश पाहा.',
+    rainLo:'पुढील 48 तास: पावसाची कमाल शक्यता फक्त {n}% आहे (एका 3 तासांच्या कालावधीत सर्वाधिक). ठरलेले सिंचन करता येईल.',
+    src:'📡 <b>स्रोत:</b> OpenWeather (सध्याचे हवामान + 3-तासांचा अंदाज) &nbsp;|&nbsp; <b>अद्यतन:</b> {time}',
+    unc:'⚠️ <b>अनिश्चितता:</b> {n}% कमाल पावसाची शक्यता ही एका 3 तासांच्या कालावधीची शक्यता आहे, खात्री नाही. 4-5 दिवसांचा अंदाज कमी विश्वासार्ह आहे. फवारणी किंवा सिंचनापूर्वी पुन्हा तपासा.',
+    gen:'ही फक्त सर्वसाधारण सूचना आहे. मोठा निर्णय घेण्यापूर्वी स्थानिक कृषी तज्ज्ञ / KVK ला विचारा.',
+    shareHead:'🌾 किसानमित्र सल्ला — {city} ({time})',
+    shareNow:'{temp}°C, {desc}, आर्द्रता {h}%',
+    shareFoot:'⚠️ अंदाज ही एक शक्यता आहे, खात्री नाही. स्रोत: OpenWeather. मोठ्या निर्णयापूर्वी कृषी तज्ज्ञांना विचारा.',
+    spokenNow:'{city}: तापमान {temp} अंश सेल्सिअस, {desc}, आर्द्रता {h} टक्के.',
+    feels:'जाणवते {t}°C', today:'आज', peak:'कमाल',
+    save:'💾 सल्ला जतन करा', share:'📤 शेअर (WhatsApp)', listen:'🔊 ऐका', stop:'⏹ थांबवा',
+    uQ:'तुम्हाला हा सल्ला समजला का?', uYes:'👍 हो', uNo:'👎 नाही',
+    thanks:'धन्यवाद!', uCount:'तुम्ही समजले: {t} पैकी {y} सल्ले',
+    searchFirst:'आधी शहर शोधा', ttsFail:'आवाज वाजवता आला नाही. पुन्हा प्रयत्न करा.',
+    advTitle:'आजचा शेती सल्ला', advSub:'सध्याचे हवामान आणि अंदाजावर आधारित सूचना',
+    fcTitle:'5 दिवसांचा अंदाज', fcSub:'तुमच्या शेतीच्या आठवड्याचे नियोजन करा'
+  }
+};
+
+function T(key, vars) {
+  const pack = I18N[LANG] || I18N.en;
+  let s = (pack[key] !== undefined ? pack[key] : I18N.en[key]);
+  if (s === undefined) s = key;
+  if (vars) Object.keys(vars).forEach(k => { s = s.split('{' + k + '}').join(vars[k]); });
+  return s;
+}
+function plain(s) {   // for voice: remove tags and emojis
+  return s.replace(/<[^>]*>/g, ' ').replace(/&nbsp;/g, ' ')
+          .replace(/[^\p{L}\p{N}\p{M}\s.,।%:;'\-]/gu, '').replace(/\s+/g, ' ').trim();
+}
 
 const weatherIcons = {
   'Clear':'☀️','Clouds':'⛅','Rain':'🌧️',
   'Drizzle':'🌦️','Thunderstorm':'⛈️','Snow':'❄️',
   'Mist':'🌫️','Haze':'🌫️','Fog':'🌫️'
 };
-const days = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
 
 function getFarmingAdvice(weather, temp, humidity) {
-  let advice = [];
-  if (weather === 'Rain' || weather === 'Drizzle') {
-    advice.push('No irrigation needed today — rain will take care of it');
-    advice.push('Avoid pesticide spraying — rain will wash it away');
-    advice.push('Good day for transplanting seedlings');
-  } else if (weather === 'Thunderstorm') {
-    advice.push('Stay out of the fields today — thunderstorm alert');
-    advice.push('Secure your crops and farm equipment');
-    advice.push('Check drainage channels to avoid waterlogging');
-  } else if (weather === 'Clear' && temp > 35) {
-    advice.push('High heat alert — irrigate early morning or evening');
-    advice.push('Protect young plants from direct afternoon sun');
-    advice.push('Increase watering frequency today');
-  } else if (weather === 'Clear') {
-    advice.push('Perfect weather for all outdoor farm activities');
-    advice.push('Great day for fertilizer application');
-    advice.push('Ideal conditions for harvesting and pruning');
-  } else if (weather === 'Clouds') {
-    advice.push('Moderate irrigation recommended today');
-    advice.push('Good day for pesticide and fungicide spraying');
-    advice.push('Overcast sky reduces evaporation — efficient watering day');
-  } else {
-    advice.push('Monitor your crops regularly today');
-    advice.push('Normal farming activities can continue');
-  }
-  if (humidity > 80) {
-    advice.push('High humidity — watch for fungal diseases, apply fungicide');
-  }
-  if (temp < 10) {
-    advice.push('Frost risk — cover sensitive plants overnight');
-  }
-  return advice;
+  let keys = [];
+  if (weather === 'Rain' || weather === 'Drizzle') keys.push('rain1','rain2','rain3');
+  else if (weather === 'Thunderstorm')             keys.push('storm1','storm2','storm3');
+  else if (weather === 'Clear' && temp > 35)       keys.push('heat1','heat2','heat3');
+  else if (weather === 'Clear')                    keys.push('clear1','clear2','clear3');
+  else if (weather === 'Clouds')                   keys.push('cloud1','cloud2','cloud3');
+  else                                             keys.push('other1','other2');
+  if (humidity > 80) keys.push('humid');
+  if (temp < 10)     keys.push('frost');
+  return keys.map(k => T(k));
 }
 
-// Show a clear, specific error instead of always saying "City not found"
 function showWeatherError(msg) {
   document.getElementById('errorMsg').textContent = msg;
   document.getElementById('loading').style.display      = 'none';
@@ -536,16 +650,16 @@ async function getWeather() {
   document.getElementById('emptyState').style.display    = 'none';
   document.getElementById('weatherResult').style.display = 'none';
   document.getElementById('weatherError').style.display  = 'none';
+  stopAudio();
 
   try {
-    const res = await fetch(
-      `https://api.openweathermap.org/data/2.5/weather?q=${city}&appid=${WEATHER_KEY}&units=metric`
-    );
+    // Key ab server pe hai: browser sirf apne server (/api/weather) ko call karta hai
+    const res = await fetch(`/api/weather?q=${city}&lang=${LANG}`);
     if (res.status === 404) {
       showWeatherError('City not found! Please check the spelling — try: Pune, Mumbai, Delhi, Bangalore');
       return;
     }
-    if (res.status === 401) {
+    if (res.status === 401 || res.status === 500) {
       showWeatherError('Weather service key problem (invalid or not yet activated). Please try again later.');
       return;
     }
@@ -558,23 +672,22 @@ async function getWeather() {
     const main     = data.weather[0].main;
     const temp     = Math.round(data.main.temp);
     const humidity = data.main.humidity;
+    const desc     = data.weather[0].description;
     const now      = new Date();
 
-    // Fill main card
     document.getElementById('weatherIcon').textContent  = weatherIcons[main] || '🌤️';
     document.getElementById('weatherCity').textContent  = `${data.name}, ${data.sys.country}`;
     document.getElementById('weatherDate').textContent  =
-      now.toLocaleDateString('en-IN', {weekday:'long',day:'numeric',month:'long',year:'numeric'});
+      now.toLocaleDateString(LOCALE, {weekday:'long',day:'numeric',month:'long',year:'numeric'});
     document.getElementById('weatherTemp').textContent  = temp;
-    document.getElementById('weatherDesc').textContent  = data.weather[0].description;
-    document.getElementById('feelsLike').textContent    = `Feels like ${Math.round(data.main.feels_like)}°C`;
+    document.getElementById('weatherDesc').textContent  = desc;
+    document.getElementById('feelsLike').textContent    = T('feels', {t: Math.round(data.main.feels_like)});
     document.getElementById('humidity').textContent     = humidity + '%';
     document.getElementById('windSpeed').textContent    = Math.round(data.wind.speed * 3.6) + ' km/h';
     document.getElementById('visibility').textContent   =
       (typeof data.visibility === 'number') ? (data.visibility / 1000).toFixed(1) + ' km' : 'n/a';
     document.getElementById('pressure').textContent     = data.main.pressure + ' hPa';
 
-    // Farming advice
     const advices = getFarmingAdvice(main, temp, humidity);
     document.getElementById('farmingAdvice').innerHTML =
       advices.map(a => `
@@ -584,17 +697,14 @@ async function getWeather() {
         </div>`).join('');
 
     // 5-day forecast
-    const fRes = await fetch(
-      `https://api.openweathermap.org/data/2.5/forecast?q=${city}&appid=${WEATHER_KEY}&units=metric&cnt=40`
-    );
+    const fRes = await fetch(`/api/forecast?q=${city}&lang=${LANG}`);
     if (!fRes.ok) {
       showWeatherError('Forecast data could not be loaded. Please try again in a minute.');
       return;
     }
     const fData  = await fRes.json();
-    // Group the 3-hour slots by the farmer's LOCAL calendar day, and keep the day's
-    // high, low, peak rain chance and the slot closest to noon for the icon/description.
-    // (Using only the first slot of each day showed 5:30 am temperatures for tomorrow onwards.)
+    // Group the 3-hour slots by the farmer's LOCAL calendar day (high, low, peak rain chance,
+    // and the slot closest to noon for icon/description).
     const dailyMap = {};
     fData.list.forEach(item => {
       const dt  = new Date(item.dt * 1000);
@@ -611,46 +721,49 @@ async function getWeather() {
     });
 
     // Peak rain chance in any single 3-hour window over the next 48 hours (16 slots x 3h).
-    // Labelled as "peak" on purpose: it is NOT the chance of any rain during the whole 48 hours.
+    // Labelled "peak" on purpose: it is NOT the chance of any rain during the whole 48 hours.
     const pct48 = Math.round(Math.max(...fData.list.slice(0, 16).map(i => i.pop || 0)) * 100);
     let rainAdvice;
-    if (pct48 >= 60)      rainAdvice = `Next 48 hrs: peak rain chance is ${pct48}% (highest in any 3-hour window). Avoid spraying and fertiliser; hold irrigation.`;
-    else if (pct48 >= 30) rainAdvice = `Next 48 hrs: peak rain chance is ${pct48}% (highest in any 3-hour window), uncertain. Check the sky before spraying.`;
-    else                  rainAdvice = `Next 48 hrs: peak rain chance is only ${pct48}% (highest in any 3-hour window). Planned irrigation can go ahead.`;
+    if (pct48 >= 60)      rainAdvice = T('rainHi',  {n: pct48});
+    else if (pct48 >= 30) rainAdvice = T('rainMid', {n: pct48});
+    else                  rainAdvice = T('rainLo',  {n: pct48});
     document.getElementById('farmingAdvice').insertAdjacentHTML('afterbegin',
       `<div class="advice-item"><div class="advice-dot"></div><span>🌧️ <b>${rainAdvice}</b></span></div>`);
 
     // Source, time and uncertainty (responsible design)
-    const fetchedAt = new Date().toLocaleString('en-IN', {day:'numeric', month:'short', hour:'2-digit', minute:'2-digit'});
+    const fetchedAt = new Date().toLocaleString(LOCALE, {day:'numeric', month:'short', hour:'2-digit', minute:'2-digit'});
+    const srcHtml = T('src', {time: fetchedAt});
+    const uncHtml = T('unc', {n: pct48});
     document.getElementById('dataSource').innerHTML =
-      `📡 <b>Source:</b> OpenWeather (current weather + 3-hour forecast) &nbsp;|&nbsp; <b>Updated:</b> ${fetchedAt}<br>` +
-      `⚠️ <b>Uncertainty:</b> A ${pct48}% peak rain chance is a probability for one 3-hour window, not a promise. Days 4-5 are less reliable. Re-check before spraying or irrigating.<br>` +
-      `<i>General guidance only. Confirm serious decisions with a local agri expert / KVK.</i>`;
+      srcHtml + '<br>' + uncHtml + '<br><i>' + T('gen') + '</i>';
 
     const forecastDays = Object.values(dailyMap).slice(0, 5);
     document.getElementById('forecastGrid').innerHTML = forecastDays.map((day, idx) => {
       const icon  = weatherIcons[day.rep.weather[0].main] || '🌤️';
-      const label = idx === 0 ? 'Today' : days[day.date.getDay()];
+      const label = idx === 0 ? T('today') : day.date.toLocaleDateString(LOCALE, {weekday:'short'});
       return `
         <div class="forecast-item">
           <div class="forecast-day">${label}</div>
           <div class="forecast-icon">${icon}</div>
           <div class="forecast-temp">${Math.round(day.tmax)}° / ${Math.round(day.tmin)}°</div>
           <div class="forecast-desc">${day.rep.weather[0].description}</div>
-          <div class="forecast-desc">🌧️ peak ${Math.round(day.pop * 100)}%</div>
+          <div class="forecast-desc">🌧️ ${T('peak')} ${Math.round(day.pop * 100)}%</div>
         </div>`;
     }).join('');
 
-    // Build shareable / saveable advisory text
+    // Shareable / saveable / speakable advisory
     window.lastAdvisory = {
       city: data.name,
       time: fetchedAt,
-      text: `🌾 KisanMitra advisory for ${data.name} (${fetchedAt})\n` +
-            `${temp}°C, ${data.weather[0].description}, humidity ${humidity}%\n` +
-            `🌧️ ${rainAdvice}\n` +
+      text: T('shareHead', {city: data.name, time: fetchedAt}) + '\n' +
+            T('shareNow',  {temp: temp, desc: desc, h: humidity}) + '\n' +
+            '🌧️ ' + rainAdvice + '\n' +
             advices.map(a => '• ' + a).join('\n') + '\n' +
-            `⚠️ Forecast is a probability, not a promise. Source: OpenWeather. Confirm serious decisions with a local agri expert.`
+            T('shareFoot'),
+      speak: plain(T('spokenNow', {city: data.name, temp: temp, desc: desc, h: humidity}) + ' ' +
+                   rainAdvice + ' ' + advices.join('. ') + '. ' + uncHtml + ' ' + T('gen'))
     };
+    resetUnderstood();
 
     document.getElementById('loading').style.display       = 'none';
     document.getElementById('weatherResult').style.display = 'block';
@@ -664,24 +777,73 @@ async function getWeather() {
   }
 }
 
+// ---- Listen (voice output via /api/tts, same as chatbot) ----
+let currentAudio = null;
+function stopAudio() {
+  if (currentAudio) { currentAudio.pause(); currentAudio = null; }
+  const b = document.getElementById('btnListen');
+  if (b) b.textContent = T('listen');
+}
+async function listenAdvisory() {
+  if (!window.lastAdvisory) { alert(T('searchFirst')); return; }
+  const btn = document.getElementById('btnListen');
+  if (currentAudio) { stopAudio(); return; }
+  btn.textContent = '⏳';
+  try {
+    const res = await fetch('/api/tts', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ text: window.lastAdvisory.speak.slice(0, 900), lang: LANG })
+    });
+    if (!res.ok) throw new Error('tts failed');
+    const blob  = await res.blob();
+    const audio = new Audio(URL.createObjectURL(blob));
+    currentAudio = audio;
+    btn.textContent = T('stop');
+    audio.onended = () => { currentAudio = null; btn.textContent = T('listen'); };
+    await audio.play();
+  } catch (e) {
+    currentAudio = null;
+    btn.textContent = T('listen');
+    alert(T('ttsFail'));
+  }
+}
+
+// ---- "Did you understand?" check (impact: farmer comprehension, stored on this device) ----
+function resetUnderstood() {
+  document.getElementById('uYes').disabled = false;
+  document.getElementById('uNo').disabled  = false;
+  document.getElementById('uMsg').textContent = '';
+}
+function markUnderstood(yes) {
+  let c = { yes: 0, no: 0 };
+  try { c = JSON.parse(localStorage.getItem('km_understood') || '{"yes":0,"no":0}'); } catch (e) {}
+  if (yes) c.yes++; else c.no++;
+  try { localStorage.setItem('km_understood', JSON.stringify(c)); } catch (e) {}
+  document.getElementById('uYes').disabled = true;
+  document.getElementById('uNo').disabled  = true;
+  document.getElementById('uMsg').textContent =
+    T('thanks') + ' ' + T('uCount', {y: c.yes, t: c.yes + c.no});
+}
+
 // ---- Save & share (stored on this device) ----
 function shareText(text) {
   if (navigator.share) { navigator.share({ title: 'KisanMitra advisory', text }).catch(() => {}); }
   else { window.open('https://wa.me/?text=' + encodeURIComponent(text), '_blank'); }
 }
 function shareAdvisory() {
-  if (!window.lastAdvisory) { alert('Pehle city search karo'); return; }
+  if (!window.lastAdvisory) { alert(T('searchFirst')); return; }
   shareText(window.lastAdvisory.text);
 }
 function saveAdvisory() {
-  if (!window.lastAdvisory) { alert('Pehle city search karo'); return; }
+  if (!window.lastAdvisory) { alert(T('searchFirst')); return; }
   try {
     const list = JSON.parse(localStorage.getItem('km_saved') || '[]');
     list.unshift(window.lastAdvisory);
     localStorage.setItem('km_saved', JSON.stringify(list.slice(0, 10)));
     renderSaved();
     if (typeof showToast === 'function') showToast('Advisory saved on this device 💾', 'success');
-  } catch (e) { alert('Save nahi ho paya'); }
+  } catch (e) { alert('Could not save'); }
 }
 function deleteSaved(i) {
   try {
@@ -700,7 +862,7 @@ function renderSaved() {
   if (!list.length) return;
   const h = document.createElement('div');
   h.style.cssText = 'font-weight:800;font-size:.85rem;margin-bottom:6px;';
-  h.textContent = '💾 Saved advisories (on this device)';
+  h.textContent = '💾 ' + T('save').replace('💾 ', '');
   box.appendChild(h);
   list.forEach((a, i) => {
     const d = document.createElement('details');
@@ -712,11 +874,11 @@ function renderSaved() {
     pre.style.cssText = 'white-space:pre-wrap;margin:6px 0;';
     pre.textContent = a.text;
     const b1 = document.createElement('button');
-    b1.type = 'button'; b1.textContent = '📤 Share';
+    b1.type = 'button'; b1.textContent = T('share');
     b1.style.cssText = 'margin-right:8px;padding:4px 10px;border:0;border-radius:8px;background:#25d366;color:#fff;cursor:pointer;';
     b1.onclick = () => shareText(a.text);
     const b2 = document.createElement('button');
-    b2.type = 'button'; b2.textContent = '🗑️ Delete';
+    b2.type = 'button'; b2.textContent = '🗑️';
     b2.style.cssText = 'padding:4px 10px;border:0;border-radius:8px;background:#ddd;cursor:pointer;';
     b2.onclick = () => deleteSaved(i);
     d.append(sm, pre, b1, b2);
@@ -724,12 +886,20 @@ function renderSaved() {
   });
 }
 
+function applyLabels() {
+  const set = (id, key) => { const el = document.getElementById(id); if (el) el.textContent = T(key); };
+  set('btnSave', 'save'); set('btnShare', 'share'); set('btnListen', 'listen');
+  set('uQ', 'uQ'); set('uYes', 'uYes'); set('uNo', 'uNo');
+  set('advTitle', 'advTitle'); set('advSub', 'advSub');
+  set('fcTitle', 'fcTitle'); set('fcSub', 'fcSub');
+}
+
 window.onload = () => {
+  applyLabels();
   renderSaved();
   const city = document.getElementById('cityInput').value;
   if (city) getWeather();
 };
-
 
 async function sendWeatherSMS() {
   const btn = document.getElementById('smsBtn');

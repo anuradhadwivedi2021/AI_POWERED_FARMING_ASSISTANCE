@@ -201,7 +201,6 @@
 
 {% block extra_js %}
 <script>
-const SF_WEATHER_KEY = "{{ weather_key }}";
 const SF_CROP         = "{{ user.current_crop or '' }}";
 const SF_STAGE         = "{{ user.crop_stage or '' }}";
 const SF_IRRIGATION    = {{ 'true' if user.irrigation_available else 'false' }};
@@ -255,7 +254,7 @@ function loadSmartField() {
 async function fetchWeatherAndAdvice(lat, lon) {
   try {
     const res = await fetch(
-      `https://api.openweathermap.org/data/2.5/weather?lat=${lat}&lon=${lon}&appid=${SF_WEATHER_KEY}&units=metric`
+      `/api/weather?lat=${lat}&lon=${lon}`
     );
     if (!res.ok) throw new Error('Weather fetch failed');
     const data = await res.json();
