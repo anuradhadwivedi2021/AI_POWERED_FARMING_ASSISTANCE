@@ -118,6 +118,14 @@
 {% block content %}
 <div class="sf-page">
 
+  <!-- Farm data for JavaScript: Jinja values live here, JS reads them below -->
+  <div id="sfConfig" hidden
+       data-crop="{{ user.current_crop or '' }}"
+       data-stage="{{ user.crop_stage or '' }}"
+       data-irrigation="{{ 'true' if user.irrigation_available else 'false' }}"
+       data-lat="{{ user.farm_latitude or '' }}"
+       data-lng="{{ user.farm_longitude or '' }}"></div>
+
   <!-- Hero -->
   <div class="sf-hero">
     <div class="sf-hero-title">🚜 Smart Field Mode</div>
@@ -201,11 +209,12 @@
 
 {% block extra_js %}
 <script>
-const SF_CROP         = "{{ user.current_crop or '' }}";
-const SF_STAGE         = "{{ user.crop_stage or '' }}";
-const SF_IRRIGATION    = {{ 'true' if user.irrigation_available else 'false' }};
-const SF_SAVED_LAT     = "{{ user.farm_latitude or '' }}";
-const SF_SAVED_LNG     = "{{ user.farm_longitude or '' }}";
+const SF_CFG           = document.getElementById('sfConfig').dataset;
+const SF_CROP          = SF_CFG.crop  || '';
+const SF_STAGE         = SF_CFG.stage || '';
+const SF_IRRIGATION    = SF_CFG.irrigation === 'true';
+const SF_SAVED_LAT     = SF_CFG.lat || '';
+const SF_SAVED_LNG     = SF_CFG.lng || '';
 
 const sfWeatherIcons = {
   'Clear':'☀️','Clouds':'⛅','Rain':'🌧️',
