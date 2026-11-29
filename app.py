@@ -426,18 +426,24 @@ def api_detect_pest():
         img_bytes = file.read()
         img_b64   = base64.b64encode(img_bytes).decode()
 
-        prompt = f"""You are an expert agricultural disease and pest detection AI.
+        prompt = f"""You are an agricultural triage assistant. You give a PRELIMINARY aid only, never a final diagnosis.
 Analyze this plant image (crop type: {crop_type}).
+Be honest about uncertainty. If the photo is blurry, not a plant, or the problem is unclear, set confidence to "low".
 
 Respond ONLY in this exact JSON format (no markdown, no extra text):
 {{
-  "name": "Disease name in Hindi and English",
+  "name": "Most likely issue, in Hindi and English",
   "icon": "relevant emoji",
   "severity": "high/medium/low",
-  "description": "2-3 line description in Hindi",
-  "treatment": "<p>• Treatment step 1</p><p>• Treatment step 2</p><p>• Treatment step 3</p>",
+  "confidence": "high/medium/low",
+  "other_possibilities": ["alternative issue 1", "alternative issue 2"],
+  "description": "2-3 line description in Hindi, say 'possible' not 'definite'",
+  "see_expert": true,
+  "expert_note": "One line in Hindi: why to show a local agri expert / KVK",
+  "treatment": "<p>• Safe first step 1</p><p>• Safe first step 2</p><p>• Safe first step 3</p>",
   "prevention": "<p>• Prevention tip 1</p><p>• Prevention tip 2</p><p>• Prevention tip 3</p>"
-}}"""
+}}
+Set see_expert to true if confidence is not high OR severity is high."""
 
         response = model.generate_content([
             prompt,
@@ -451,6 +457,12 @@ Respond ONLY in this exact JSON format (no markdown, no extra text):
                 text = text[4:]
 
         result = json.loads(text.strip())
+
+        # Guardrails (code-level, not left to the model): never present as final diagnosis
+        if result.get('confidence') not in ('high', 'medium', 'low'):
+            result['confidence'] = 'low'
+        if result['confidence'] != 'high' or result.get('severity') == 'high':
+            result['see_expert'] = True
 
         pest_record = PestDetection(
             user_id    = current_user.id,
@@ -468,6 +480,9 @@ Respond ONLY in this exact JSON format (no markdown, no extra text):
             'name':        'Detection Failed',
             'icon':        '❌',
             'severity':    'medium',
+            'confidence':  'low',
+            'see_expert':  True,
+            'expert_note': 'Photo se pehchaan nahi hui. Apne KVK ya krishi adhikari ko dikhao.',
             'description': 'Image analyze nahi ho saki. Dobara try karo.',
             'treatment':   '<p>• Clear photo lo</p><p>• Leaf close-up do</p>',
             'prevention':  '<p>• Dobara try karo</p>'
