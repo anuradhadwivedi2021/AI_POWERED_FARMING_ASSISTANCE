@@ -576,7 +576,7 @@
 
 {% block extra_js %}
 <script>
-let currentLang = 'hi';
+let currentLang = window.APP_LANG || 'hi';
 let isRecording = false;
 let recognition = null;
 
@@ -623,6 +623,7 @@ div.innerHTML = `
     </div>`;
   container.appendChild(div);
   container.scrollTop = container.scrollHeight;
+  return div;
 }
 
 function showTyping() {
@@ -657,7 +658,7 @@ function clearChat() {
         <div class="msg-time">${getTime()}</div>
       </div>
     </div>`;
-  showToast('Chat cleared!', 'info');
+  showToast(tr('Chat cleared!'), 'info');
 }
 
 async function sendMessage() {
@@ -670,24 +671,59 @@ async function sendMessage() {
   showTyping();
 
   try {
-    const res  = await fetch('/api/chat', {
+    // Streaming: words appear as Gemini writes them, so the first words show in ~1-2 s.
+    const res = await fetch('/api/chat_stream', {
       method:  'POST',
       headers: { 'Content-Type': 'application/json' },
       body:    JSON.stringify({ message: text, language: currentLang })
     });
-    const data = await res.json();
+    if (!res.ok || !res.body) throw new Error('stream unavailable');
+
+    const reader  = res.body.getReader();
+    const decoder = new TextDecoder('utf-8');
+    let acc = '';
+    let msgEl = null, bubble = null;
+
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      acc += decoder.decode(value, { stream: true });
+      if (!msgEl) {
+        removeTyping();
+        msgEl  = addMessage('', false);
+        bubble = msgEl.querySelector('.msg-bubble');
+        bubble.style.whiteSpace = 'pre-wrap';
+      }
+      bubble.textContent = acc;
+      document.getElementById('chatMessages').scrollTop = 1e9;
+    }
     removeTyping();
-    addMessage(data.reply || 'Sorry, no response!', false);
-  } catch(e) {
-    removeTyping();
-    addMessage('❌ Connection error! Please try again.', false);
+    if (!msgEl) { addMessage(tr('Sorry, no response!'), false); return; }
+    // make the speaker button read the full final text
+    const spk = msgEl.querySelector('button');
+    if (spk) spk.onclick = () => speakText(spk, acc);
+  } catch (e) {
+    // Fallback to the normal (non-streaming) endpoint
+    try {
+      const res  = await fetch('/api/chat', {
+        method:  'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body:    JSON.stringify({ message: text, language: currentLang })
+      });
+      const data = await res.json();
+      removeTyping();
+      addMessage(data.reply || tr('Sorry, no response!'), false);
+    } catch (e2) {
+      removeTyping();
+      addMessage(tr('❌ Connection error! Please try again.'), false);
+    }
   }
 }
 
 // Voice Input
 function toggleVoice() {
   if (!('webkitSpeechRecognition' in window || 'SpeechRecognition' in window)) {
-    showToast('Voice not supported in this browser!', 'error');
+    showToast(tr('Voice not supported in this browser!'), 'error');
     return;
   }
   if (isRecording) { recognition.stop(); return; }
@@ -705,7 +741,7 @@ function toggleVoice() {
     const btn = document.getElementById('voiceBtn');
     btn.classList.add('active');
     btn.textContent = '🔴';
-    showToast('Listening... Speak now!', 'info');
+    showToast(tr('Listening... Speak now!'), 'info');
   };
   recognition.onresult = e => {
     document.getElementById('chatInput').value = e.results[0][0].transcript;

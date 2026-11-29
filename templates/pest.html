@@ -629,10 +629,28 @@ function handleDragLeave(e) {
   document.getElementById('uploadZone').classList.remove('dragover');
 }
 
+function shrinkImage(file, maxSide, quality) {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      const scale = Math.min(1, maxSide / Math.max(img.width, img.height));
+      const canvas = document.createElement('canvas');
+      canvas.width  = Math.round(img.width * scale);
+      canvas.height = Math.round(img.height * scale);
+      canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+      URL.revokeObjectURL(url);
+      canvas.toBlob(b => b ? resolve(b) : reject(new Error('resize failed')), 'image/jpeg', quality);
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('image load failed')); };
+    img.src = url;
+  });
+}
+
 async function detectPest() {
   if (!selectedFile) {
-    if (typeof showToast === 'function') showToast('Please upload a plant photo first!', 'warning');
-    else alert('Please upload a plant photo first!');
+    if (typeof showToast === 'function') showToast(tr('Please upload a plant photo first!'), 'warning');
+    else alert(tr('Please upload a plant photo first!'));
     return;
   }
 
@@ -640,8 +658,12 @@ async function detectPest() {
   document.getElementById('pestLoading').style.display  = 'block';
   document.getElementById('pestResult').style.display   = 'none';
 
+  // Shrink the photo in the browser first: phone photos are 3-8 MB, Gemini only needs ~1024px.
+  let uploadFile = selectedFile;
+  try { uploadFile = await shrinkImage(selectedFile, 1024, 0.8); } catch (e) { /* fall back to original */ }
+
   const formData = new FormData();
-  formData.append('image', selectedFile);
+  formData.append('image', uploadFile, 'leaf.jpg');
   formData.append('crop_type', document.getElementById('cropType').value || 'unknown');
 
 
@@ -676,7 +698,7 @@ async function detectPest() {
     posBox.textContent = '';
     const others = Array.isArray(data.other_possibilities) ? data.other_possibilities.filter(Boolean) : [];
     if (others.length) {
-      posBox.textContent = 'Other possibilities: ' + others.join(' • ');
+      posBox.textContent = tr('Other possibilities:') + ' ' + others.join(' • ');
       posBox.style.display = 'block';
     } else {
       posBox.style.display = 'none';
@@ -688,8 +710,8 @@ async function detectPest() {
     const needExpert = data.see_expert === true || conf !== 'high' || sev === 'high';
     const b = document.createElement('b');
     b.textContent = needExpert
-      ? '👨‍🌾 Please show this to a local agri expert / KVK. '
-      : '👨‍🌾 Still worth a quick check with a local agri expert / KVK. ';
+      ? tr('👨‍🌾 Please show this to a local agri expert / KVK.') + ' '
+      : tr('👨‍🌾 Still worth a quick check with a local agri expert / KVK.') + ' ';
     expertBox.appendChild(b);
     expertBox.appendChild(document.createTextNode(data.expert_note || ''));
     expertBox.classList.toggle('expert-soft', !needExpert);
@@ -707,13 +729,13 @@ async function detectPest() {
     document.getElementById('pestLoading').style.display = 'none';
     document.getElementById('pestResult').style.display  = 'block';
 
-    if (typeof showToast === 'function') showToast('Preliminary result ready. Please confirm with an agri expert. 🔬', 'success');
+    if (typeof showToast === 'function') showToast(tr('Preliminary result ready. Please confirm with an agri expert. 🔬'), 'success');
 
   } catch(e) {
     document.getElementById('pestLoading').style.display  = 'none';
     document.getElementById('defaultState').style.display = 'block';
-    if (typeof showToast === 'function') showToast('Error! Please try again.', 'error');
-    else alert('Error! Please try again.');
+    if (typeof showToast === 'function') showToast(tr('Error! Please try again.'), 'error');
+    else alert(tr('Error! Please try again.'));
   }
 }
 </script>

@@ -1,4 +1,4 @@
-from flask import Flask, render_template, request, redirect, url_for, flash, jsonify, session, Response
+from flask import Flask, render_template, request, redirect, url_for, flash, jsonify, session, Response, stream_with_context
 from flask_login import LoginManager, login_user, logout_user, login_required, current_user
 from flask_bcrypt import Bcrypt
 from config import Config
@@ -13,6 +13,7 @@ from datetime import datetime
 import requests
 import pandas as pd
 import google.generativeai as genai
+from PIL import Image, ImageOps
 
 app = Flask(__name__)
 app.config.from_object(Config)
@@ -406,50 +407,71 @@ def api_ml_crop():
         print(f"ML ERROR: {e}")
         return jsonify({'error': str(e)}), 500
 
+
+# ─── GEMINI HELPERS (shared by chat + pest) ──────────
+_MODEL = None
+LANG_NAMES = {'hi': 'Hindi', 'mr': 'Marathi', 'en': 'English'}
+# max_output_tokens is only a safety cap; Devanagari needs many tokens per word.
+CHAT_GEN = {'max_output_tokens': 1024, 'temperature': 0.4}
+PEST_GEN = {'max_output_tokens': 1200, 'temperature': 0.2,
+            'response_mime_type': 'application/json'}
+
+def _gemini_model():
+    """Create the Gemini client once and reuse it (not on every request).
+    Model name can be changed from the Render dashboard with GEMINI_MODEL."""
+    global _MODEL
+    if _MODEL is None:
+        genai.configure(api_key=os.environ.get('GEMINI_API_KEY', ''))
+        _MODEL = genai.GenerativeModel(os.environ.get('GEMINI_MODEL', 'gemini-3.8-flash'))
+    return _MODEL
+
+def _chat_prompt(message, ui_lang):
+    return f"""You are CropSense AI, an expert Indian farming assistant.
+
+Farmer's message: "{message}"
+
+Reply in the same language and style the farmer wrote in (Hindi, Marathi, English, Hinglish or any other Indian language). If you cannot tell, reply in {LANG_NAMES.get(ui_lang, 'Hindi')}.
+Give practical, accurate advice for Indian farming: real crop names, fertilizer doses, government schemes.
+Use a few emojis. Short paragraphs. Maximum 120 words. No markdown headings."""
+
 # ─── CHAT API ───────────────────────────────────────
 @app.route('/api/chat', methods=['POST'])
 @login_required
 def api_chat():
-    data    = request.get_json()
-    message = data.get('message', '')
-
+    """Non-streaming fallback (the page normally uses /api/chat_stream)."""
+    data    = request.get_json(silent=True) or {}
+    message = (data.get('message') or '').strip()[:2000]
     try:
-        gemini_key = os.environ.get('GEMINI_API_KEY', '')
-        genai.configure(api_key=gemini_key)
-        model = genai.GenerativeModel('gemini-3.8-flash')
-
-        prompt = f"""You are CropSense AI — an expert Indian farming assistant.
-
-Farmer's message: "{message}"
-
-MOST IMPORTANT RULE — LANGUAGE DETECTION:
-- Detect what language the farmer used in their message
-- Reply in EXACTLY that same language
-- If they wrote in Hindi → reply in Hindi
-- If they wrote in English → reply in English
-- If they wrote in Hinglish (Hindi+English mix) → reply in Hinglish
-- If they wrote in Marathi → reply in Marathi
-- If they wrote in Punjabi → reply in Punjabi
-- If they wrote in Gujarati → reply in Gujarati
-- If they wrote in Telugu → reply in Telugu
-- If they wrote in Tamil → reply in Tamil
-- If they wrote in Bengali → reply in Bengali
-- If they wrote in Kannada → reply in Kannada
-- Match their exact style — casual or formal.
-
-FARMING RULES:
-- Give practical, accurate farming advice
-- Use relevant emojis
-- Maximum 200 words
-- Indian farming context only
-- Real crop names, fertilizer doses, government schemes"""
-
-        response = model.generate_content(prompt)
+        response = _gemini_model().generate_content(
+            _chat_prompt(message, get_current_language()), generation_config=CHAT_GEN)
         return jsonify({'reply': response.text, 'status': 'ok'})
-
     except Exception as e:
         print(f"CHAT ERROR: {e}")
         return jsonify({'reply': f'❌ Error: {str(e)}', 'status': 'error'})
+
+@app.route('/api/chat_stream', methods=['POST'])
+@login_required
+def api_chat_stream():
+    """Streams the answer word-by-word so the farmer sees text within 1-2 seconds."""
+    data    = request.get_json(silent=True) or {}
+    message = (data.get('message') or '').strip()[:2000]
+    prompt  = _chat_prompt(message, get_current_language())
+
+    def generate():
+        try:
+            for chunk in _gemini_model().generate_content(prompt, stream=True, generation_config=CHAT_GEN):
+                try:
+                    if chunk.text:
+                        yield chunk.text
+                except ValueError:
+                    continue   # empty / blocked chunk
+        except Exception as e:
+            print(f"CHAT STREAM ERROR: {e}")
+            yield f"\n\n❌ Error: {e}"
+
+    return Response(stream_with_context(generate()),
+                    mimetype='text/plain; charset=utf-8',
+                    headers={'Cache-Control': 'no-cache', 'X-Accel-Buffering': 'no'})
 
 # ─── PEST DETECTION API ─────────────────────────────
 @app.route('/api/detect_pest', methods=['POST'])
@@ -462,12 +484,13 @@ def api_detect_pest():
     crop_type = request.form.get('crop_type', 'unknown crop')
 
     try:
-        gemini_key = os.environ.get('GEMINI_API_KEY', '')
-        genai.configure(api_key=gemini_key)
-        model = genai.GenerativeModel('gemini-3.8-flash')
+        # Shrink the photo (max 1024 px) - a big upload is the main reason this was slow
+        img = Image.open(file.stream)
+        img = ImageOps.exif_transpose(img)
+        img.thumbnail((1024, 1024))
+        img = img.convert('RGB')
 
-        img_bytes = file.read()
-        img_b64   = base64.b64encode(img_bytes).decode()
+        L = LANG_NAMES.get(get_current_language(), 'Hindi')
 
         prompt = f"""You are an agricultural triage assistant. You give a PRELIMINARY aid only, never a final diagnosis.
 Analyze this plant image (crop type: {crop_type}).
@@ -475,23 +498,21 @@ Be honest about uncertainty. If the photo is blurry, not a plant, or the problem
 
 Respond ONLY in this exact JSON format (no markdown, no extra text):
 {{
-  "name": "Most likely issue, in Hindi and English",
+  "name": "Most likely issue, in {L} and English",
   "icon": "relevant emoji",
   "severity": "high/medium/low",
   "confidence": "high/medium/low",
   "other_possibilities": ["alternative issue 1", "alternative issue 2"],
-  "description": "2-3 line description in Hindi, say 'possible' not 'definite'",
+  "description": "2-3 line description in {L}, say 'possible' not 'definite'",
   "see_expert": true,
-  "expert_note": "One line in Hindi: why to show a local agri expert / KVK",
+  "expert_note": "One line in {L}: why to show a local agri expert / KVK",
   "treatment": "<p>• Safe first step 1</p><p>• Safe first step 2</p><p>• Safe first step 3</p>",
   "prevention": "<p>• Prevention tip 1</p><p>• Prevention tip 2</p><p>• Prevention tip 3</p>"
 }}
-Set see_expert to true if confidence is not high OR severity is high."""
+Set see_expert to true if confidence is not high OR severity is high.
+Write every text value (name, other_possibilities, description, expert_note, treatment, prevention) in {L}. Keep the JSON keys and the words high/medium/low in English."""
 
-        response = model.generate_content([
-            prompt,
-            {'mime_type': file.content_type or 'image/jpeg', 'data': img_b64}
-        ])
+        response = _gemini_model().generate_content([prompt, img], generation_config=PEST_GEN)
 
         text = response.text.strip()
         if '```' in text:
